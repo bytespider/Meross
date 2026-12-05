@@ -34,5 +34,8 @@
     "@types/terminal-kit": "^2.5.7",
     "tsx": "^4.19.3",
     "typescript": "^5.8.2"
+  },
+  "engines": {
+    "node": "^18.20.0 || >=20.10.0"
   }
 }

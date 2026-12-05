@@ -36,6 +36,7 @@ jobs:
     defaults:
       run:
         working-directory: packages/cli
+    needs: build-lib
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

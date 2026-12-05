@@ -11,5 +11,8 @@
   parsed device details, the raw capture, and a `gh issue create`
   command.
 - Make CLI output work in non-TTY shells; tables fall back to plain text.
+- Removed the legacy `node-fetch`/`form-data` dependency chain; 2.1.0
+  no longer depends on `form-data` (addresses the CRLF-injection advisory).
+  Users on 2.0.2 should upgrade.
 - Update the device-testing documentation and issue template;
   verification is npx-first.
