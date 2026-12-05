@@ -17,7 +17,7 @@ class MockTransport extends Transport {
 
 test('Transport should initialize with default timeout', () => {
   const transport = new MockTransport();
-  assert.strictEqual(transport.timeout, 10000);
+  assert.strictEqual(transport.timeout, 30000);
 });
 
 test('Transport should initialize with custom timeout', () => {

@@ -103,7 +103,7 @@ const credentials = new CloudCredentials(0, 'meross');
 const transport = new HTTPTransport({
   url: 'http://192.168.1.100/config',
   credentials,
-  timeout: 15000, // Optional custom timeout (default: 10000ms)
+  timeout: 15000, // Optional custom timeout (default: 30000ms)
 });
 ```
 
