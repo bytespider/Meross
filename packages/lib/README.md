@@ -244,6 +244,29 @@ const mqttServers = [
 await device.configureMQTTBrokersAndCredentials(mqttServers, credentials);
 ```
 
+### TLS is required for local MQTT
+
+Meross devices connect to the configured MQTT broker over **TLS**. This is
+a property of the device firmware, not of the URL scheme:
+`configureMQTTBrokersAndCredentials` sends only the broker host and port,
+and the device always initiates a TLS connection to that port. A plain
+MQTT listener is rejected with an error such as:
+
+```
+Client ... appears to be using TLS to connect to a non-TLS listener.
+```
+
+The broker must therefore expose a TLS listener on the configured port.
+A self-signed certificate is accepted by the firmware tested so far
+(MSS310 2.1.16, MSS110 7.3.46, MSH300 4.1.26); some HomeKit firmware
+validates certificates strictly and may require a trusted CA.
+
+The device authenticates with its MAC address as the MQTT username; the
+password is derived from the shared key (see `computeDevicePassword`).
+Commands are published to `/appliance/<uuid>/subscribe`. Responses are
+published to the topic named in the request's `from` header, not to
+`/appliance/<uuid>/publish` — the latter carries unsolicited reports.
+
 ## Error Handling
 
 ```typescript

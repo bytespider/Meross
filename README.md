@@ -56,3 +56,16 @@ Options:
   -v, --verbose                        Show debugging messages (default: "")
   -h, --help                           display help for command
 ```
+
+## Local MQTT
+
+Meross devices connect to the configured MQTT broker over **TLS**. The
+`--mqtt` value sets the broker host and port only; the device always uses
+TLS for the connection, regardless of the URL scheme. The broker must
+expose a TLS listener on that port — a plain MQTT listener is rejected by
+the device.
+
+A self-signed certificate is accepted by the firmware tested so far
+(MSS310 2.1.16, MSS110 7.3.46, MSH300 4.1.26); some HomeKit firmware
+validates certificates strictly and may require a trusted CA. See the
+library README for the MQTT topic layout and device credentials.
