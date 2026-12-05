@@ -81,6 +81,10 @@ review the report (or use `--web`) before submitting.
 - The CLI prints plain text when stdout is not a TTY; `-q` suppresses
   progress lines.
 - Set `LOG_LEVEL=debug` for verbose library logs.
+- If the device was first configured with v1.x, its shared key is empty
+  while the 2.x CLI defaults to `meross`; pass `-k ''` to `info`, `setup`
+  and `sign`. Use the documented `--mqtt` option and a `mqtts://` TLS URL.
+  See the [main README troubleshooting section](https://github.com/bytespider/meross#troubleshooting).
 - Some HomeKit devices hide their setup AP; join it by name if it does
   not appear in the Wi-Fi menu.
 
