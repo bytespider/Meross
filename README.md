@@ -13,7 +13,8 @@ NPM: ^10.0.0
 
 See [TESTED_DEVICES.md](TESTED_DEVICES.md) for the models/firmware that
 have been verified, the test matrix, and the procedure for submitting
-your own device report.
+your own device report. HomeKit models may still expose the Meross setup
+API; the page has a dedicated HomeKit check-and-pair procedure.
 
 ## Setup
 

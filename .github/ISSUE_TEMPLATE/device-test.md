@@ -18,6 +18,13 @@ not want them public.
 - Chipset / sub type:
 - Setup AP name (`Meross_*`):
 
+## HomeKit
+
+- [ ] HomeKit model (`_hap._tcp` advertised)
+- `homekitVersion` (if shown):
+- HAP port:
+- Meross `/config` endpoint present? (yes/no):
+
 ## Environment
 
 - Node version (`node -v`):

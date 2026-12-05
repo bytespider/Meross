@@ -114,6 +114,72 @@ those in the report.
 - The device answered repeated HTTP requests; the "one response per
   pairing session" behaviour reported in issue #119 was not observed.
 
+## HomeKit devices
+
+Some Meross models ship with HomeKit firmware. HomeKit support does not
+by itself remove the Meross setup API: the MSH300HK (firmware 5.5.29)
+advertises `_hap._tcp` on port 5010 **and** answers the Meross `/config`
+endpoint on port 80.
+
+### Check whether the Meross API is present
+
+1. Join the device's `Meross_*` setup AP.
+2. Ask for `Appliance.System.All`:
+
+   ```bash
+   node tools/capture-device.mjs 10.10.10.1 device-capture.txt
+   ```
+
+   A Meross-capable model returns `HTTP/1.1 200 OK` with a `GETACK`
+   payload. A HAP-only model will not.
+3. Query the abilities:
+
+   ```bash
+   node packages/cli/dist/meross.js info -a 10.10.10.1 --with-ability
+   ```
+
+   If the command is not running in a terminal, add `-q` and set
+   `LOG_LEVEL=debug` to capture the same information from the logs.
+
+   If the list contains `Appliance.Config.Key`,
+   `Appliance.Config.Wifi` (or `WifiX`) and
+   `Appliance.Config.WifiList`, the standard pairing flow applies.
+
+### Pairing
+
+Use the normal flow; there is no HomeKit-specific flag:
+
+```bash
+WIFI_SSID='<2.4GHz SSID>' WIFI_PASS='<password>' \
+MQTT_URL='mqtts://192.168.1.10:1883' \
+node tools/lab/pair-device.mjs
+```
+
+When `Appliance.Config.WifiX` is advertised, the library encrypts the
+Wi-Fi password with the device key and uses `ConfigureWifiXMessage`;
+otherwise it base64-encodes the password for `Appliance.Config.Wifi`.
+`Appliance.Encrypt.ECDHE` is also handled automatically.
+
+The MQTT broker must offer TLS. A self-signed certificate was accepted
+by the MSH300HK 5.5.29; some HomeKit firmware validates certificates
+strictly, so use a trusted CA if the TLS step fails.
+
+### If only HAP is present
+
+If `_hap._tcp` is advertised but `/config` is not, the device cannot be
+configured by this tool. Pair it with a HomeKit controller instead
+(Apple Home, Home Assistant's HomeKit Controller, and so on).
+
+### Notes from the MSH300HK
+
+- `_hap._tcp` records include `md=MSH300HK`, `pv=1.1`, HAP port 5010.
+- `homekitVersion` is 4.1, firmware 5.5.29. `encrypt: 1` in the firmware
+  block does **not** mean `Appliance.Encrypt.ECDHE` is enabled — check
+  the ability list.
+- `Appliance.Config.WifiList` returns raw SSIDs on this firmware (the
+  MSH300 returns base64), so the `--with-wifi` SSID column may be
+  garbled; use the channel/encryption/cipher/BSSID values.
+
 ## Matter devices
 
 Matter devices do not use the Meross HTTP setup protocol. During a check,
