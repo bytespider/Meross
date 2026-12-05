@@ -1,4 +1,5 @@
 # Run tests and publish the library and CLI to npmjs when a release is published.
+# Uses npm Trusted Publishing (OIDC); no long-lived npm token is required.
 # See https://docs.github.com/en/actions/publishing-packages/publishing-nodejs-packages
 
 name: Publish Package to npmjs
@@ -9,7 +10,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  id-token: write  # Required for OIDC
+  id-token: write  # Required for OIDC and provenance
   contents: read
 
 jobs:
@@ -19,32 +20,51 @@ jobs:
       run:
         working-directory: packages/lib
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v7
         with:
-          node-version: '20'
+          node-version: '24'
           registry-url: https://registry.npmjs.org
       - run: npm ci
       - run: npm test
       - run: npm run build --if-present
-      - run: npm publish --access public
-        env:
-          NODE_AUTH_TOKEN: ${{secrets.npm_token}}
+      - name: Check published version
+        id: check
+        run: |
+          VERSION=$(node -p "JSON.parse(require('fs').readFileSync('package.json','utf8')).version")
+          if npm view "@meross/lib@$VERSION" version >/dev/null 2>&1; then
+            echo "published=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "published=false" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Publish
+        if: steps.check.outputs.published == 'false'
+        run: npm publish --access public --provenance
 
   build-cli:
     runs-on: ubuntu-latest
     defaults:
       run:
         working-directory: packages/cli
+    needs: build-lib
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v7
         with:
-          node-version: '20'
+          node-version: '24'
           registry-url: https://registry.npmjs.org
       - run: npm ci
       - run: npm test
       - run: npm run build --if-present
-      - run: npm publish --access public
-        env:
-          NODE_AUTH_TOKEN: ${{secrets.npm_token}}
+      - name: Check published version
+        id: check
+        run: |
+          VERSION=$(node -p "JSON.parse(require('fs').readFileSync('package.json','utf8')).version")
+          if npm view "meross@$VERSION" version >/dev/null 2>&1; then
+            echo "published=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "published=false" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Publish
+        if: steps.check.outputs.published == 'false'
+        run: npm publish --access public --provenance
