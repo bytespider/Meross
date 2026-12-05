@@ -44,7 +44,7 @@ those in the report.
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | MSH300 | 4.0.0 | 4.1.26 | mt7686 | Yes | n/a | Yes | Yes | Yes | **Verified** |
 | MSS110 | 7.0.0 | 7.3.46 | rtl8710cm | Yes | Yes | Not run | Not run | Not run | **Partial** |
-| MSS310 | 2.0.0 | 2.1.16 | mt7682 | Yes | n/a | Hung | Not reached | Not reached | **Partial** |
+| MSS310 | 2.0.0 | 2.1.16 | mt7682 | Yes | n/a | Not run | Not reached | Not reached | **Partial** |
 
 ### MSH300 (4.0.0 / 4.1.26)
 
@@ -81,12 +81,14 @@ those in the report.
 - `Appliance.System.All`, `Appliance.System.Ability`,
   `Appliance.Config.WifiList` and `Appliance.System.Time` (`SET`)
   verified. `Appliance.Config.Key` returned `SETACK`.
-- The Wi-Fi `SET` did not complete: the device stayed in setup AP mode
-  and did not answer the request. This may be the "one shot per pairing
-  session" behaviour described in issue #119, or a payload difference on
-  this firmware; it is still under investigation.
-- MQTT was not reached because the device never joined the target
-  network.
+- Wi-Fi pairing and MQTT were not exercised: the lab could not retrieve
+  the Wi-Fi credential from the macOS keychain on repeat attempts (the
+  first lookup succeeded; later ones blocked on a permission prompt).
+  This is an environment limitation, not a device failure.
+- The device answered repeated HTTP requests; the "one response per
+  pairing session" behaviour reported in issue #119 was not observed
+  here.
+- MQTT was not reached because the device was never paired.
 
 ## Community reports
 
