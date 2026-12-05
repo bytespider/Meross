@@ -6,22 +6,56 @@ Tools to help configure the Meross devices to use private MQTT servers.
 
 ## Requirements
 
-NodeJS: ^21.0.0, ^20.10.0, ^18.20.0
-NPM: ^10.0.0
+Node.js 20.10 or newer (18.20 is also supported)
+npm 10 or newer (`npx` is included)
 
 ## Tested devices
 
 See [TESTED_DEVICES.md](TESTED_DEVICES.md) for the models/firmware that
-have been verified, the test matrix, and the procedure for submitting
-your own device report. HomeKit models may still expose the Meross setup
-API; the page has a dedicated HomeKit check-and-pair procedure.
+have been verified, the test matrix, and the npx-based verification
+procedure. `diagnose --report` generates a submission-ready device
+report. HomeKit models may still expose the Meross setup API; the page
+has a dedicated HomeKit check-and-pair procedure.
 
-## Setup
+## Pairing a device
 
-TODO:
-[Devices with WIFI pairing]()
+### Devices with Wi-Fi pairing
 
-[Devices with Bluetooth pairing]()
+1. Put the device into setup mode so it advertises a `Meross_*` access
+   point. Some HomeKit devices hide this AP; join it by name if it does
+   not appear in the Wi-Fi menu.
+2. Join the AP and inspect the device:
+
+   ```bash
+   npx meross info -a 10.10.10.1 --with-ability --with-wifi
+   ```
+
+3. Pair it with your 2.4 GHz Wi-Fi and TLS MQTT broker:
+
+   ```bash
+   npx meross setup -a 10.10.10.1 \
+     --wifi-ssid '<2.4GHz SSID>' --wifi-pass '<password>' \
+     --wifi-encryption 7 --wifi-cipher 6 \
+     --wifi-channel 1 --wifi-bssid 'aa:bb:cc:dd:ee:ff' \
+     --mqtt mqtts://192.168.1.10:1883
+   ```
+
+   The `encryption`, `cipher`, `channel` and `bssid` values come from
+   `info --with-wifi`. The CLI handles ECDH and the `Wifi`/`WifiX`
+   message variants automatically. The MQTT broker must offer TLS; see
+   [Local MQTT](#local-mqtt).
+
+4. Verify with `npx meross info -a <device-ip>` and the MQTT round-trip
+   (using `npx meross sign`) in
+   [TESTED_DEVICES.md](TESTED_DEVICES.md).
+
+### Devices with Bluetooth pairing
+
+This tool configures the Meross HTTP/MQTT API. Devices that only offer
+Bluetooth or Thread commissioning (some HomeKit/Matter models) do not
+expose that API; configure them with the vendor app or a HomeKit/Matter
+controller. See [TESTED_DEVICES.md](TESTED_DEVICES.md) for the HomeKit
+and Matter checks.
 
 ## Tools
 
@@ -30,7 +64,7 @@ tables fall back to plain text.
 
 ### Info
 
-```
+```text
 npx meross info [options]
 
 Options:
@@ -47,7 +81,7 @@ Options:
 
 ### Setup
 
-```
+```text
 npx meross setup [options]
 
 Options:
@@ -70,7 +104,7 @@ Options:
 
 ### Diagnose
 
-```
+```text
 npx meross diagnose [options]
 
 Options:
@@ -93,7 +127,7 @@ command.
 
 ### Sign
 
-```
+```text
 npx meross sign [options]
 
 Options:
@@ -111,6 +145,25 @@ Options:
 Prints a signed request for the MQTT round-trip verification described in
 [TESTED_DEVICES.md](TESTED_DEVICES.md).
 
+### Device reports
+
+The verification procedure in [TESTED_DEVICES.md](TESTED_DEVICES.md) is
+npx-first and does not require a repository checkout:
+
+```bash
+npx meross@latest diagnose -a 10.10.10.1 \
+  -o device-capture.txt --report device-report.md
+```
+
+`device-report.md` contains the parsed device details, the capture
+summary, the raw HTTP exchange, and a ready-to-run `gh issue create`
+command. Attach it to a Device test report issue, or paste it into one.
+`gh issue create` has no dry-run; review the report (or use `--web`)
+before submitting.
+
+`--report` requires a released version that contains the option;
+`npx meross@latest` selects the newest published version.
+
 ## Local MQTT
 
 Meross devices connect to the configured MQTT broker over **TLS**. The
@@ -122,5 +175,25 @@ the device.
 A self-signed certificate is accepted by the firmware tested here
 (MSH300 4.1.26, MSH300HK 5.5.29, MSS110 7.3.46, MSS310 2.1.16); some
 HomeKit firmware validates certificates strictly and may require a
-trusted CA. See the library README for the MQTT topic layout
-and device credentials.
+trusted CA. See the [library README](packages/lib/README.md) for the
+MQTT topic layout and device credentials.
+
+## Development
+
+```bash
+npm install
+npm run build
+npm test
+```
+
+To run the checkout's CLI through `npx`, build and link the root package:
+
+```bash
+npm run build
+chmod +x packages/cli/dist/meross.js   # macOS/Linux
+npm link
+npx --no-install --call "meross --version"
+```
+
+Bare `npx meross` can resolve the registry package in this monorepo; the
+`--call` form runs the linked local binary.
