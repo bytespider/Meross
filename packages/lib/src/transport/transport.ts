@@ -8,7 +8,7 @@ const transportLogger = logger.child({
   name: 'transport',
 });
 
-export const DEFAULT_TIMEOUT = 10_000;
+export const DEFAULT_TIMEOUT = 30_000;
 
 export type TransportOptions = {
   timeout?: number;
@@ -36,7 +36,7 @@ export abstract class Transport {
     this.credentials = options.credentials;
 
     transportLogger.debug(
-      `Transport initialized. Credentials: ${JSON.stringify(this.credentials)}`
+      `Transport initialized. Credentials: ${JSON.stringify(this.credentials)}`,
     );
   }
 

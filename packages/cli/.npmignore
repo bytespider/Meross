@@ -4,3 +4,4 @@ src/
 # Files
 *.log
 *.test.*
+tsconfig.json
