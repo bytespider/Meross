@@ -4,10 +4,8 @@
 
 import pkg from '../package.json' with { type: 'json' };
 import { program } from 'commander';
-import TerminalKit from 'terminal-kit';
-const { terminal } = TerminalKit;
-
 import { printDeviceTable, printWifiListTable, progressFunctionWithMessage } from './cli.js';
+import { writeError } from './ui.js';
 
 import { HTTPTransport, Device, computeDevicePassword, Namespace, computePresharedPrivateKey, generateKeyPair } from '@meross/lib';
 
@@ -106,10 +104,10 @@ try {
     }
   }
 } catch (error: any) {
-  terminal.red(`${error.message}\n`);
+  writeError(`${error.message}\n`);
   if (process.env.LOG_LEVEL) {
-    terminal.red('Error stack:\n');
-    terminal.red(error.stack);
+    writeError('Error stack:\n');
+    writeError(error.stack);
   }
   process.exit(1);
 }

@@ -25,6 +25,9 @@ TODO:
 
 ## Tools
 
+All commands work when output is piped or captured by a non-TTY shell;
+tables fall back to plain text.
+
 ### Info
 
 ```
@@ -64,6 +67,44 @@ Options:
   -q, --quiet                          Suppress all output
   -h, --help                           display help for command
 ```
+
+### Diagnose
+
+```
+npx meross diagnose [options]
+
+Options:
+  -V, --version                output the version number
+  -a, --ip <ip>                Device IP address (default: "10.10.10.1")
+  -p, --port <port>            HTTP port (default: "80")
+  -t, --timeout <ms>           Capture timeout in milliseconds (default: "10000")
+  -k, --key <shared-key>       Shared key for signing (default: "meross")
+  -o, --output <file>          Write the capture to a file
+  -h, --help                   display help for command
+```
+
+Captures the raw HTTP request and response from a device. Use it when a
+device returns a malformed response; attach the output to a device report.
+
+### Sign
+
+```
+npx meross sign [options]
+
+Options:
+  -V, --version                output the version number
+  -m, --method <method>        GET or SET (default: "GET")
+  -n, --namespace <namespace>  Message namespace (default: "Appliance.System.All")
+  -f, --from <topic>           Reply topic (from header) (default: "lab/response")
+  -k, --key <shared-key>       Shared key for signing (default: "meross")
+  -i, --message-id <id>        Message id (default random)
+  -t, --timestamp <timestamp>  Unix timestamp (default now)
+  -p, --payload <json>         Payload JSON (default: "{}")
+  -h, --help                   display help for command
+```
+
+Prints a signed request for the MQTT round-trip verification described in
+[TESTED_DEVICES.md](TESTED_DEVICES.md).
 
 ## Local MQTT
 

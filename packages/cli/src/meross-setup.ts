@@ -4,11 +4,9 @@
 
 import pkg from '../package.json' with { type: 'json' };
 import { program, InvalidOptionArgumentError } from 'commander';
-import TerminalKit from 'terminal-kit';
-const { terminal } = TerminalKit;
-
 import { HTTPTransport, Device, WifiAccessPoint, CloudCredentials, Namespace } from '@meross/lib';;
 import { progressFunctionWithMessage } from './cli.js';
+import { writeError, writeSuccess, writeWarning } from './ui.js';
 import { generateTimestamp, computePresharedPrivateKey} from '@meross/lib/utils';
 import { generateKeyPair } from '@meross/lib/encryption';
 
@@ -106,17 +104,17 @@ const { quiet, verbose } = options;
 
 const { wifiSsid: ssid, wifiBssid: bssid, wifiPass: password, wifiChannel: channel, wifiEncryption: encryption, wifiCipher: cipher } = options;
 if (ssid !== undefined && (ssid?.length < 1 || ssid?.length > 32)) {
-  terminal.red(`WIFI SSID length must be between 1 and 32 characters\n`);
+  writeError(`WIFI SSID length must be between 1 and 32 characters\n`);
   process.exit(1);
 }
 
 if (bssid && (bssid.length < 1 || bssid.length > 17)) {
-  terminal.red(`WIFI BSSID length must be between 1 and 17 characters\n`);
+  writeError(`WIFI BSSID length must be between 1 and 17 characters\n`);
   process.exit(1);
 }
 
 if (password !== undefined && (password?.length < 8 || password?.length > 64)) {
-  terminal.red(`WIFI password length must be between 8 and 64 characters\n`);
+  writeError(`WIFI password length must be between 8 and 64 characters\n`);
   process.exit(1);
 }
 
@@ -131,7 +129,7 @@ try {
   // fetch device information
   const fetchDeviceInfo = async () => {
     const { system: { hardware, firmware } } = await device.fetchDeviceInfo();
-    terminal.green(`${hardware.type} (hardware: ${hardware.version}, firmware: ${firmware.version})`);
+    writeSuccess(`${hardware.type} (hardware: ${hardware.version}, firmware: ${firmware.version})`);
   };
   await (quiet ? device.fetchDeviceInfo() : progressFunctionWithMessage(fetchDeviceInfo, 'Fetching device information'));
   
@@ -191,14 +189,14 @@ try {
     const success = await (quiet ? configureWifi() : progressFunctionWithMessage(configureWifi, 'Configuring WIFI'));
 
     if (success && !quiet) {
-      terminal.yellow(`Device will now reboot…\n`);
+      writeWarning(`Device will now reboot…\n`);
     }
   }
 } catch (error: any) {
-  terminal.red(`${error.message}\n`);
+  writeError(`${error.message}\n`);
   if (process.env.LOG_LEVEL) {
-    terminal.red('Error stack:\n');
-    terminal.red(error.stack);
+    writeError('Error stack:\n');
+    writeError(error.stack);
   }
   process.exit(1);
 }

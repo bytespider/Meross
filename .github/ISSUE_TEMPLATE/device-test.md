@@ -62,7 +62,7 @@ node packages/cli/dist/meross.js setup ...
 Attach the output of:
 
 ```bash
-node tools/capture-device.mjs 10.10.10.1 device-capture.txt
+npx meross diagnose -a 10.10.10.1 -o device-capture.txt
 ```
 
 ## Failures or quirks

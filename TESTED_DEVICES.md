@@ -126,7 +126,7 @@ endpoint on port 80.
 2. Ask for `Appliance.System.All`:
 
    ```bash
-   node tools/capture-device.mjs 10.10.10.1 device-capture.txt
+   node packages/cli/dist/meross.js diagnose -a 10.10.10.1 -o device-capture.txt
    ```
 
    A Meross-capable model returns `HTTP/1.1 200 OK` with a `GETACK`
@@ -137,8 +137,8 @@ endpoint on port 80.
    node packages/cli/dist/meross.js info -a 10.10.10.1 --with-ability
    ```
 
-   If the command is not running in a terminal, add `-q` and set
-   `LOG_LEVEL=debug` to capture the same information from the logs.
+   The CLI prints a plain-text table when stdout is not a TTY, so the
+   same command works in a script.
 
    If the list contains `Appliance.Config.Key`,
    `Appliance.Config.Wifi` (or `WifiX`) and
@@ -149,9 +149,12 @@ endpoint on port 80.
 Use the normal flow; there is no HomeKit-specific flag:
 
 ```bash
-WIFI_SSID='<2.4GHz SSID>' WIFI_PASS='<password>' \
-MQTT_URL='mqtts://192.168.1.10:1883' \
-node tools/lab/pair-device.mjs
+node packages/cli/dist/meross.js setup -a 10.10.10.1 \
+  --wifi-ssid '<2.4GHz SSID>' --wifi-pass '<password>' \
+  --wifi-encryption 7 --wifi-cipher 6 \
+  --wifi-channel 1 --wifi-bssid 'aa:bb:cc:dd:ee:ff' \
+  --mqtt mqtts://192.168.1.10:1883 \
+  -u 0 -k meross
 ```
 
 When `Appliance.Config.WifiX` is advertised, the library encrypts the
@@ -241,7 +244,7 @@ capture the same information from the logs.
 ### 3. Capture the raw HTTP response
 
 ```bash
-node tools/capture-device.mjs 10.10.10.1 device-capture.txt
+node packages/cli/dist/meross.js diagnose -a 10.10.10.1 -o device-capture.txt
 ```
 
 The file contains the escaped and hex response. Attach it to the report;
@@ -266,8 +269,6 @@ connect to. Do not expose this test broker to untrusted networks.
 
 ### 5. Pair the device
 
-Either use the CLI:
-
 ```bash
 node packages/cli/dist/meross.js setup -a 10.10.10.1 \
   --wifi-ssid '<2.4GHz SSID>' --wifi-pass '<password>' \
@@ -277,18 +278,9 @@ node packages/cli/dist/meross.js setup -a 10.10.10.1 \
   -u 0 -k meross
 ```
 
-or the lab helper, which also performs ECDH when the device needs it:
-
-```bash
-DEVICE_IP=10.10.10.1 \
-WIFI_SSID='<2.4GHz SSID>' WIFI_PASS='<password>' \
-WIFI_BSSID='aa:bb:cc:dd:ee:ff' WIFI_CHANNEL=1 \
-WIFI_ENCRYPTION=7 WIFI_CIPHER=6 \
-MQTT_URL='mqtts://192.168.1.10:1883' \
-node tools/lab/pair-device.mjs
-```
-
-The `encryption`/`cipher`/`channel`/`bssid` values come from step 2. The
+The CLI performs ECDH and selects `Wifi`/`WifiX` automatically from the
+device's abilities. Add `-q` to suppress the progress lines. The
+`encryption`/`cipher`/`channel`/`bssid` values come from step 2. The
 device should reboot, drop its setup AP and join the target network.
 
 ### 6. Verify MQTT
@@ -300,8 +292,8 @@ and a subscription to `/appliance/<uuid>/subscribe`.
 Generate a signed request:
 
 ```bash
-node tools/lab/sign-message.mjs GET Appliance.System.All lab/response \
-  > request.json
+node packages/cli/dist/meross.js sign --method GET \
+  --namespace Appliance.System.All --from lab/response > request.json
 ```
 
 Publish it over TLS and watch for the response:
