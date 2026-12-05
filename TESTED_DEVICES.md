@@ -43,6 +43,7 @@ those in the report.
 | Device | Hardware | Firmware | Chipset | HTTP | ECDH | Wi-Fi pairing | MQTT TLS | Round trip | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | MSH300 | 4.0.0 | 4.1.26 | mt7686 | Yes | n/a | Yes | Yes | Yes | **Verified** |
+| MSH300HK | 4.0.0 | 5.5.29 | MT7686 | Yes | n/a | Yes | Yes | Yes | **Verified** |
 | MSS110 | 7.0.0 | 7.3.46 | rtl8710cm | Yes | Yes | Not run | Not run | Not run | **Partial** |
 | MSS310 | 2.0.0 | 2.1.16 | mt7682 | Yes | n/a | Not run | Not reached | Not reached | **Partial** |
 
@@ -61,6 +62,26 @@ those in the report.
 - A signed `Appliance.System.All` GET published to
   `/appliance/<uuid>/subscribe` returned a `GETACK` on the request's
   `from` topic.
+
+### MSH300HK (4.0.0 / 5.5.29)
+
+- HomeKit variant (`msh300hk`, `homekitVersion 4.1`). It advertises
+  `_hap._tcp` (`md=MSH300HK`, HAP port 5010) **and** also exposes the
+  Meross `/config` API on port 80 over its setup AP.
+- `Appliance.System.All` and `Appliance.System.Ability` verified: 47
+  abilities, including `Appliance.Config.Key`,
+  `Appliance.Config.Wifi`, `Appliance.Config.WifiX` and
+  `Appliance.Config.WifiList`; no `Appliance.Encrypt.ECDHE`.
+- `Appliance.Config.WifiList` verified. This firmware returns raw SSIDs
+  (the MSH300 returns base64), so `meross info --with-wifi` may show the
+  SSID column incorrectly; the channel/encryption/cipher/BSSID values are
+  still usable.
+- Wi-Fi pairing verified through the `WifiX` encrypted-password path;
+  the hub left its setup AP and joined the 2.4 GHz network at
+  `192.168.1.112`.
+- MQTT: connected to the TLS broker, subscribed to
+  `/appliance/<uuid>/subscribe`, and answered a signed
+  `Appliance.System.All` GET with a GETACK on the `from` topic.
 
 ### MSS110 (7.0.0 / 7.3.46)
 
@@ -89,6 +110,19 @@ those in the report.
   pairing session" behaviour reported in issue #119 was not observed
   here.
 - MQTT was not reached because the device was never paired.
+
+## Matter devices
+
+Matter devices do not use the Meross HTTP setup protocol. During a check,
+Matter nodes exposed only `_matter._tcp` operational services (ports
+5540, 5541 and 34633) and **no** HTTP `/config` endpoint; `meross-setup`
+cannot configure them. Commission them with a Matter controller or the
+vendor ecosystem instead.
+
+Matter operational records are identified by a 64-bit instance name and
+carry no vendor/product name in the operational TXT record, so the model
+cannot be read without the commissioning record. Record the physical
+device label in a report if you test one.
 
 ## Community reports
 
