@@ -1,12 +1,11 @@
 {
   "name": "meross",
-  "version": "2.0.2",
-  "main": "index.js",
+  "version": "2.1.0",
   "type": "module",
   "scripts": {
     "dev": "tsx src/meross.ts",
     "test": "tsx --test",
-    "build": "tsc",
+    "build": "rm -rf ./dist && tsc",
     "prepublishOnly": "npm run build",
     "prebuild": "npm run build --workspace=@meross/lib"
   },
@@ -25,11 +24,11 @@
     "url": "git+https://github.com/bytespider/meross.git"
   },
   "dependencies": {
-    "@meross/lib": "*",
+    "@meross/lib": "^2.1.0",
     "commander": "^13.1.0",
     "terminal-kit": "^3.1.2"
   },
-  "description": "",
+  "description": "Configure Meross devices for local MQTT",
   "devDependencies": {
     "@types/node": "^22.13.16",
     "@types/terminal-kit": "^2.5.7",

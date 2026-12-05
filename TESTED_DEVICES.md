@@ -28,8 +28,7 @@ The stages are:
 
 The results below were collected with:
 
-- Library/CLI: `@meross/lib` 2.0.2 with the HTTP transport fixes in this
-  repository (see the library README for the transport and TLS notes).
+- Library/CLI: `@meross/lib` 2.1.0.
 - Node.js: v26.9.0, macOS 26.7.1 (arm64).
 - Broker: Eclipse Mosquitto 2.1.4 with a TLS listener and a self-signed
   lab CA.
@@ -43,7 +42,7 @@ those in the report.
 | Device | Hardware | Firmware | Chipset | HTTP | ECDH | Wi-Fi pairing | MQTT TLS | Round trip | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | MSH300 | 4.0.0 | 4.1.26 | mt7686 | Yes | n/a | Yes | Yes | Yes | **Verified** |
-| MSH300HK | 4.0.0 | 5.5.29 | MT7686 | Yes | n/a | Yes | Yes | Yes | **Verified** |
+| MSH300HK | 4.0.0 | 5.5.29 | mt7686 | Yes | n/a | Yes | Yes | Yes | **Verified** |
 | MSS110 | 7.0.0 | 7.3.46 | rtl8710cm | Yes | Yes | Yes | Yes | Yes | **Verified** |
 | MSS310 | 2.0.0 | 2.1.16 | mt7682 | Yes | n/a | Yes | Yes | Yes | **Verified** |
 
