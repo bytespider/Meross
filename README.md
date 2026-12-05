@@ -102,6 +102,31 @@ Options:
   -h, --help                           display help for command
 ```
 
+### Key
+
+Change a device's signing key after pairing. The command signs with
+`--key` (the current key) and writes `--new-key` through
+`Appliance.Config.Key`. The current MQTT gateway is reused unless
+`--mqtt` is supplied; the gateway is part of the key message.
+
+```bash
+npx meross key -a <device-ip> -k '' --new-key meross
+```
+
+```text
+npx meross key [options]
+
+Options:
+  -a, --ip <ip>                Device IP address (default: "10.10.10.1")
+  -k, --key <current-key>      Current shared key used to sign the change (default: "meross")
+  -n, --new-key <new-key>      New shared key to store on the device
+  --mqtt <mqtt-server>         MQTT gateway to store with the key (defaults to the device current broker)
+  -u, --user <user-id>         Integer id (default: 0)
+  --private-key [private-key]  Private key for ECDH key exchange
+  -q, --quiet                  Suppress all output
+  -h, --help                   display help for command
+```
+
 ### Diagnose
 
 ```text
