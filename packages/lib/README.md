@@ -107,6 +107,41 @@ const transport = new HTTPTransport({
 });
 ```
 
+#### Non-conformant device firmware
+
+Some Meross firmware does not speak conformant HTTP/1.1. For example, an
+MSS310 running firmware 2.1.16 responds to `POST /config` with:
+
+```
+HTTP/1.1 200 OK\n
+Content-Type: application/json\r\n
+\r\n
+{"header": ...}\n
+```
+
+That is: the status line and body end with a bare LF instead of CRLF, the
+header/body separator is CRLF, and there is no `Content-Length` — the body
+is delimited by the device closing the connection.
+
+Node's HTTP parser (llhttp) rejects that in strict mode with
+`Parse Error: Missing expected CR after response line`, which is why
+`fetch()` (undici), `node-fetch`, and `axios` all fail against these
+devices. `HTTPTransport` therefore uses `node:http`/`node:https` directly
+with `insecureHTTPParser: true`, Node's per-request escape hatch for
+non-conformant servers. The `--insecure-http-parser` CLI flag does not
+affect `fetch()` and is not used.
+
+If you use `https:` URLs with self-signed certificates, pass
+`rejectUnauthorized: false`:
+
+```typescript
+const transport = new HTTPTransport({
+  url: 'https://192.168.1.100/config',
+  credentials,
+  rejectUnauthorized: false, // default: true
+});
+```
+
 ### Device Manager
 
 For managing multiple devices:
