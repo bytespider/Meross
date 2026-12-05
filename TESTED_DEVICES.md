@@ -122,9 +122,9 @@ endpoint on port 80.
 
 ### Check whether the Meross API is present
 
-1. Join the device's `Meross_*` setup AP. Some MSH300HK units advertise
+1. Join the device's `Meross_*` setup AP. Some HomeKit devices advertise
    the AP as a hidden network, so it may not appear in the macOS Wi-Fi
-   menu; join it by name (`Meross_SH_XXXX`) with "Join Other Network" or
+   menu; join it by name with "Join Other Network" or
    `networksetup -setairportnetwork en0 <ssid> ""`.
 2. Ask for `Appliance.System.All`:
 
