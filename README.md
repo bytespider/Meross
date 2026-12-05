@@ -178,6 +178,30 @@ HomeKit firmware validates certificates strictly and may require a
 trusted CA. See the [library README](packages/lib/README.md) for the
 MQTT topic layout and device credentials.
 
+## Troubleshooting
+
+### Devices configured with v1.x
+
+v1.x used an empty shared key by default. The 2.x CLI defaults to
+`meross`, so a device first configured by v1.x can fail with
+`5001 sign error` or drop back into pairing mode. Pass `-k ''` for those
+devices:
+
+```bash
+npx meross@latest info -a 10.10.10.1 -k ''
+npx meross@latest setup -a 10.10.10.1 \
+  --mqtt 'mqtts://192.168.1.11:8883' -k ''
+npx meross@latest sign --method GET --namespace Appliance.System.All \
+  --from lab/response -k '' > request.json
+```
+
+If re-pairing the Wi-Fi as well, add the `--wifi-*` options to `setup`.
+The credentials printed by `info -k ''` are the ones the device uses for
+MQTT; configure the broker with those.
+
+Use the current option spelling `--mqtt` (two dashes). The MQTT URL must
+point at a TLS listener, for example `mqtts://192.168.1.11:8883`.
+
 ## Development
 
 ```bash
