@@ -64,12 +64,12 @@ program
   .option('--wifi-pass <wifi-pass>', 'WIFI Access Point password')
   .option(
     '--wifi-encryption <wifi-encryption>',
-    'WIFI Access Point encryption (this can be found using meross info --include-wifi)',
+    'WIFI Access Point encryption (this can be found using meross info --with-wifi)',
     parseIntWithValidation
   )
   .option(
     '--wifi-cipher <wifi-cipher>',
-    'WIFI Access Point cipher (this can be found using meross info --include-wifi)',
+    'WIFI Access Point cipher (this can be found using meross info --with-wifi)',
     parseIntWithValidation
   )
   .option(
@@ -78,7 +78,7 @@ program
   )
   .option(
     '--wifi-channel <wifi-channel>',
-    'WIFI Access Point 2.4GHz channel number [1-13] (this can be found using meross info --include-wifi)',
+    'WIFI Access Point 2.4GHz channel number [1-13] (this can be found using meross info --with-wifi)',
     numberInRange(1, 13)
   )
   .option('--mqtt <mqtt-server>', 'MQTT server address', collection)

@@ -1,0 +1,234 @@
+# Tested devices
+
+This page records Meross device/firmware combinations that have been tested
+against this tool. It is meant to answer "will my device work?" and to give
+contributors a reproducible way to add their own results.
+
+Status values:
+
+- **Verified** — all four stages below were observed on the device.
+- **Partial** — at least one stage was verified; the table notes what is
+  missing or failed.
+- **Failing** — a stage fails reproducibly; the report includes logs.
+
+The stages are:
+
+1. **HTTP** — `Appliance.System.All`, `Appliance.System.Ability` and
+   `Appliance.Config.WifiList` over the setup AP, plus at least one `SET`
+   (for example `Appliance.System.Time`).
+2. **ECDH** — `Appliance.Encrypt.ECDHE` key exchange, if the device
+   advertises that ability.
+3. **Wi-Fi pairing** — the Wi-Fi `SET` is accepted, the setup AP
+   disappears, and the device joins the target network.
+4. **MQTT** — the device opens a TLS connection to the broker, subscribes
+   to `/appliance/<uuid>/subscribe`, and answers a signed command with a
+   response on the request's `from` topic.
+
+## Test environment
+
+The results below were collected with:
+
+- Library/CLI: `@meross/lib` 2.0.2 plus the transport fixes on branch
+  `node-http-transport` (commits `c694037`, `354e49b`, `ad3013b`).
+- Node.js: v26.9.0, macOS 26.7.1 (arm64).
+- Broker: Eclipse Mosquitto 2.1.4 with a TLS listener and a self-signed
+  lab CA.
+- Wi-Fi: 2.4 GHz, WPA2-PSK/AES, channel 1.
+
+Results can differ with other Node, broker, or firmware versions; record
+those in the report.
+
+## Results
+
+| Device | Hardware | Firmware | Chipset | HTTP | ECDH | Wi-Fi pairing | MQTT TLS | Round trip | Status |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| MSH300 | 4.0.0 | 4.1.26 | mt7686 | Yes | n/a | Yes | Yes | Yes | **Verified** |
+| MSS110 | 7.0.0 | 7.3.46 | rtl8710cm | Yes | Yes | Not run | Not run | Not run | **Partial** |
+| MSS310 | 2.0.0 | 2.1.16 | mt7682 | Yes | n/a | Hung | Not reached | Not reached | **Partial** |
+
+### MSH300 (4.0.0 / 4.1.26)
+
+- Setup AP: `Meross_SH_*`, device at `10.10.10.1`.
+- HTTP responses use a bare-LF status line and body, a CRLF header
+  separator, and no `Content-Length`:
+  `HTTP/1.1 200 OK\nContent-Type: application/json\r\n\r\n{...}\n`.
+- `Appliance.System.All`, `Appliance.System.Ability`,
+  `Appliance.Config.WifiList` and `Appliance.System.Time` (`SET`) verified.
+- Wi-Fi pairing to a 2.4 GHz WPA2 network verified; the setup AP
+  disappeared and the hub appeared on the LAN by DHCP.
+- `Appliance.Config.Key` accepted; the device connected to Mosquitto over
+  TLS 1.2 (`AES256-SHA256`) using its MAC address as the MQTT username.
+- A signed `Appliance.System.All` GET published to
+  `/appliance/<uuid>/subscribe` returned a `GETACK` on the request's
+  `from` topic.
+
+### MSS110 (7.0.0 / 7.3.46)
+
+- HTTP responses are conformant CRLF with `Connection: close`.
+- `Appliance.System.All`, `Appliance.System.Ability` and
+  `Appliance.System.Time` (`SET`) verified.
+- Device advertises `Appliance.Encrypt.ECDHE`; the ECDH exchange
+  (`step 1`/`step 2`) and an encrypted `SET` were verified.
+- Wi-Fi pairing and MQTT were not completed in this environment; the
+  encrypted HTTP path is the part that has been exercised so far.
+
+### MSS310 (2.0.0 / 2.1.16)
+
+- This is the device/firmware family from issue
+  [#119](https://github.com/bytespider/Meross/issues/119).
+- HTTP responses use the same malformed shape as the MSH300: bare-LF
+  status line and body, CRLF header separator, no `Content-Length`.
+- `Appliance.System.All`, `Appliance.System.Ability`,
+  `Appliance.Config.WifiList` and `Appliance.System.Time` (`SET`)
+  verified. `Appliance.Config.Key` returned `SETACK`.
+- The Wi-Fi `SET` did not complete: the device stayed in setup AP mode
+  and did not answer the request. This may be the "one shot per pairing
+  session" behaviour described in issue #119, or a payload difference on
+  this firmware; it is still under investigation.
+- MQTT was not reached because the device never joined the target
+  network.
+
+## Community reports
+
+These are reported by users in issue
+[#119](https://github.com/bytespider/Meross/issues/119) but have not been
+independently verified by this project:
+
+- MSL120, firmware 4.2.5 — the original report; bare-LF/no
+  `Content-Length`.
+- MSS210, firmware 4.2.9 — same `Missing expected CR after response line`
+  failure.
+- MSS510 — reported working with an older release (1.0.16).
+
+If you have one of these devices, a test report (see below) is welcome.
+
+## Verification procedure
+
+You need a device in setup (AP) mode, a 2.4 GHz Wi-Fi network, and a TLS
+MQTT broker on the same LAN as the device after pairing. A self-signed
+certificate is accepted by the MSH300 firmware tested here; some HomeKit
+firmware validates certificates strictly and may need a trusted CA.
+
+### 1. Build the branch under test
+
+```bash
+git clone https://github.com/bytespider/Meross.git
+cd Meross
+npm install
+npm run build
+npm test
+```
+
+### 2. Join the device's setup AP and inspect it
+
+Connect to the device's `Meross_*` AP, then:
+
+```bash
+node packages/cli/dist/meross.js info -a 10.10.10.1 --with-ability --with-wifi
+```
+
+The device row shows the model, hardware version, firmware version and
+chipset. `--with-wifi` lists nearby networks with the `encryption`,
+`cipher`, `channel` and BSSID values needed for the Wi-Fi `SET`. If the
+command is not running in a terminal, use `-q` and `LOG_LEVEL=debug` to
+capture the same information from the logs.
+
+### 3. Capture the raw HTTP response
+
+```bash
+node tools/capture-device.mjs 10.10.10.1 device-capture.txt
+```
+
+The file contains the escaped and hex response. Attach it to the report;
+redact the UUID/MAC if you prefer.
+
+### 4. Prepare a TLS MQTT broker
+
+The device always uses TLS for MQTT, regardless of the URL scheme. A
+minimal Mosquitto listener:
+
+```conf
+listener 1883
+cafile /mosquitto/certs/ca.crt
+certfile /mosquitto/certs/server.crt
+keyfile /mosquitto/certs/server.key
+require_certificate false
+allow_anonymous true
+```
+
+Use a certificate whose subject/SAN covers the address the device will
+connect to. Do not expose this test broker to untrusted networks.
+
+### 5. Pair the device
+
+Either use the CLI:
+
+```bash
+node packages/cli/dist/meross.js setup -a 10.10.10.1 \
+  --wifi-ssid '<2.4GHz SSID>' --wifi-pass '<password>' \
+  --wifi-encryption 7 --wifi-cipher 6 \
+  --wifi-channel 1 --wifi-bssid 'aa:bb:cc:dd:ee:ff' \
+  --mqtt mqtts://192.168.1.10:1883 \
+  -u 0 -k meross
+```
+
+or the lab helper, which also performs ECDH when the device needs it:
+
+```bash
+DEVICE_IP=10.10.10.1 \
+WIFI_SSID='<2.4GHz SSID>' WIFI_PASS='<password>' \
+WIFI_BSSID='aa:bb:cc:dd:ee:ff' WIFI_CHANNEL=1 \
+WIFI_ENCRYPTION=7 WIFI_CIPHER=6 \
+MQTT_URL='mqtts://192.168.1.10:1883' \
+node tools/lab/pair-device.mjs
+```
+
+The `encryption`/`cipher`/`channel`/`bssid` values come from step 2. The
+device should reboot, drop its setup AP and join the target network.
+
+### 6. Verify MQTT
+
+Check the broker log for a client such as
+`fmware:<uuid>_<random>` with the device's MAC address as the username,
+and a subscription to `/appliance/<uuid>/subscribe`.
+
+Generate a signed request:
+
+```bash
+node tools/lab/sign-message.mjs GET Appliance.System.All lab/response \
+  > request.json
+```
+
+Publish it over TLS and watch for the response:
+
+```bash
+mosquitto_pub -h 192.168.1.10 -p 1883 --cafile ca.crt \
+  -t /appliance/<uuid>/subscribe -q 1 -m "$(cat request.json)"
+
+mosquitto_sub -h 192.168.1.10 -p 1883 --cafile ca.crt -t '#' -v
+```
+
+The device answers on the topic named in the request's `from` header
+(`lab/response` above), not on `/appliance/<uuid>/publish`. That publish
+topic carries unsolicited reports.
+
+### 7. Report the result
+
+Open a **Device test report** issue with the template in
+`.github/ISSUE_TEMPLATE/device-test.md`. Include:
+
+- model, hardware version, firmware version and chipset;
+- Node and library versions/commit;
+- broker version and TLS setup;
+- the raw HTTP capture and command output;
+- which of the four stages passed, and the exact failure for any that
+  did not.
+
+Alternatively, open a pull request that adds a row to the table above.
+A maintainer will review the evidence and merge it. Mark an entry
+**Verified** only when all four stages were observed; otherwise use
+**Partial** and state what is missing.
+
+Please redact UUIDs, MAC addresses, SSIDs and passwords if you do not
+want them public. The table itself only needs model, hardware, firmware
+and chipset.

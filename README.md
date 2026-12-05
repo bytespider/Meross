@@ -9,6 +9,12 @@ Tools to help configure the Meross devices to use private MQTT servers.
 NodeJS: ^21.0.0, ^20.10.0, ^18.20.0
 NPM: ^10.0.0
 
+## Tested devices
+
+See [TESTED_DEVICES.md](TESTED_DEVICES.md) for the models/firmware that
+have been verified, the test matrix, and the procedure for submitting
+your own device report.
+
 ## Setup
 
 TODO:
@@ -21,39 +27,40 @@ TODO:
 ### Info
 
 ```
-npx meross-info [options] <options>
+npx meross info [options]
 
 Options:
-  -V, --version           output the version number
-  -a, --ip <ip>           Send command to device with this IP address (default: "10.10.10.1")
-  -u, --user <user-id>    Integer id. Used by devices connected to the Meross Cloud
-  -k, --key <shared-key>  Shared key for generating signatures (default: "")
-  --include-wifi          List WIFI Access Points near the device
-  --include-ability       List device ability list
-  --include-time          List device time
-  -v, --verbose           Show debugging messages
-  -h, --help              display help for command
+  -V, --version                output the version number
+  -a, --ip <ip>                Send command to device with this IP address (default: "10.10.10.1")
+  -u, --user <user-id>         Integer id. Used by devices connected to the Meross Cloud (default: 0)
+  -k, --key <shared-key>       Shared key for generating signatures (default: "meross")
+  --private-key [private-key]  Private key for ECDH key exchange. If not provided a new one will be generated
+  --with-wifi                  List WIFI Access Points near the device
+  --with-ability               List device ability list
+  -q, --quiet                  Suppress all output
+  -h, --help                   display help for command
 ```
 
 ### Setup
 
 ```
-npx meross-setup [options] <options>
+npx meross setup [options]
 
 Options:
   -V, --version                        output the version number
   -a, --ip <ip>                        Send command to device with this IP address (default: "10.10.10.1")
   --wifi-ssid <wifi-ssid>              WIFI Access Point name
   --wifi-pass <wifi-pass>              WIFI Access Point password
-  --wifi-encryption <wifi-encryption>  WIFI Access Point encryption (this can be found using meross info --include-wifi)
-  --wifi-cipher <wifi-cipher>          WIFI Access Point cipher (this can be found using meross info --include-wifi)
-  --wifi-bssid <wifi-bssid>            WIFI Access Point BSSID (each octet separated by a colon `:`)
-  --wifi-channel <wifi-channel>        WIFI Access Point 2.5GHz channel number [1-13] (this can be found using meross info --include-wifi)
-  --mqtt <mqtt-server>                 MQTT server address
+  --wifi-encryption <wifi-encryption>  WIFI Access Point encryption (see meross info --with-wifi)
+  --wifi-cipher <wifi-cipher>          WIFI Access Point cipher (see meross info --with-wifi)
+  --wifi-bssid <wifi-bssid>            WIFI Access Point BSSID (colon-separated)
+  --wifi-channel <wifi-channel>        WIFI Access Point 2.4GHz channel number [1-13] (see meross info --with-wifi)
+  --mqtt <mqtt-server>                 MQTT server address (must be a TLS listener)
   -u, --user <user-id>                 Integer id. Used by devices connected to the Meross Cloud (default: 0)
-  -k, --key <shared-key>               Shared key for generating signatures (default: "")
+  -k, --key <shared-key>               Shared key for generating signatures (default: "meross")
+  --private-key [private-key]          Private key for ECDH key exchange. If not provided one will be generated
   -t, --set-time                       Configure device time with time and timezone of current host
-  -v, --verbose                        Show debugging messages (default: "")
+  -q, --quiet                          Suppress all output
   -h, --help                           display help for command
 ```
 
@@ -65,7 +72,7 @@ TLS for the connection, regardless of the URL scheme. The broker must
 expose a TLS listener on that port — a plain MQTT listener is rejected by
 the device.
 
-A self-signed certificate is accepted by the firmware tested so far
-(MSS310 2.1.16, MSS110 7.3.46, MSH300 4.1.26); some HomeKit firmware
-validates certificates strictly and may require a trusted CA. See the
-library README for the MQTT topic layout and device credentials.
+A self-signed certificate is accepted by the MSH300 firmware tested
+here; some HomeKit firmware validates certificates strictly and may
+require a trusted CA. See the library README for the MQTT topic layout
+and device credentials.

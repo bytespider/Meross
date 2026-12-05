@@ -2,6 +2,9 @@
 
 A TypeScript/JavaScript library for interacting with Meross smart home devices.
 
+Tested models/firmware and the procedure for contributing a device report
+are listed in [TESTED_DEVICES.md](../../TESTED_DEVICES.md).
+
 ## Installation
 
 ```bash
@@ -257,9 +260,9 @@ Client ... appears to be using TLS to connect to a non-TLS listener.
 ```
 
 The broker must therefore expose a TLS listener on the configured port.
-A self-signed certificate is accepted by the firmware tested so far
-(MSS310 2.1.16, MSS110 7.3.46, MSH300 4.1.26); some HomeKit firmware
-validates certificates strictly and may require a trusted CA.
+A self-signed certificate is accepted by the MSH300 firmware tested
+here; some HomeKit firmware validates certificates strictly and may
+require a trusted CA.
 
 The device authenticates with its MAC address as the MQTT username; the
 password is derived from the shared key (see `computeDevicePassword`).
