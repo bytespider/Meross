@@ -29,5 +29,7 @@
     "packages/cli",
     "packages/*"
   ],
-  "bin": "packages/cli/bin/meross.js"
+  "bin": {
+    "meross": "packages/cli/dist/meross.js"
+  }
 }
