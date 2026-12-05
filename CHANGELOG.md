@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.1.1
+
+- Add `meross key` to reconfigure a device's signing key after pairing.
+  The command signs with the current key and writes the new key through
+  `Appliance.Config.Key`; it reuses the current MQTT gateway unless
+  `--mqtt` is supplied.
+
 ## 2.1.0
 
 - Fix HTTP handling for devices that return non-conformant responses by
