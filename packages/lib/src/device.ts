@@ -38,6 +38,9 @@ export type UUID = string;
 export type DeviceFirmware = {
   version: string;
   compileTime: Date;
+  server?: string;
+  port?: number;
+  innerIp?: string;
 };
 
 const FirmwareDefaults: DeviceFirmware = {
@@ -146,6 +149,9 @@ export class Device implements Device {
       compileTime: firmware?.compileTime
         ? new Date(firmware?.compileTime)
         : undefined,
+      server: firmware?.server,
+      port: firmware?.port,
+      innerIp: firmware?.innerIp,
     };
 
     this.hardware = {
@@ -239,7 +245,19 @@ export class Device implements Device {
       `Configuring MQTT brokers and credentials for device ${this.id}`
     );
 
-    const brokers = mqtt
+    const brokers = this.parseMqttBrokers(mqtt);
+
+    const message = new ConfigureMQTTBrokersAndCredentialsMessage({
+      mqtt: brokers,
+      credentials: credentials,
+    });
+
+    await this.sendMessage(message);
+    return;
+  }
+
+  private parseMqttBrokers(mqtt: string[]) {
+    return mqtt
       .map((broker) => {
         if (!URL.canParse(broker)) {
           // do we have a port?
@@ -261,10 +279,15 @@ export class Device implements Device {
         };
       })
       .slice(0, 2); // Limit to 2 brokers
+  }
 
+  async configureKey(newKey: string, mqtt: string[], userId = 0) {
+    deviceLogger.info(`Configuring key for device ${this.id}`);
+
+    const brokers = this.parseMqttBrokers(mqtt);
     const message = new ConfigureMQTTBrokersAndCredentialsMessage({
       mqtt: brokers,
-      credentials: credentials,
+      credentials: new CloudCredentials(userId, newKey),
     });
 
     await this.sendMessage(message);

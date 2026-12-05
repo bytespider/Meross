@@ -46,6 +46,19 @@ The CLI handles ECDH and the `Wifi`/`WifiX` message variants
 automatically. The MQTT listener must use TLS; the device rejects a plain
 MQTT listener.
 
+### Key
+
+Change the device signing key after pairing. The command signs with the
+current key and writes the new key via `Appliance.Config.Key`; the current
+MQTT gateway is reused unless `--mqtt` is supplied.
+
+```bash
+npx meross key -a <device-ip> -k '' --new-key meross
+```
+
+Update every integration and MQTT client that uses the device to the new
+key. Use `--mqtt <host:port>` when the device has no current gateway.
+
 ### Diagnose
 
 Capture the raw HTTP exchange and optionally write a submission-ready
