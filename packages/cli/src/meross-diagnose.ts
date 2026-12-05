@@ -9,6 +9,7 @@ import { writeFileSync } from 'node:fs';
 import { Message, Method, Namespace } from '@meross/lib';
 import { md5 } from '@meross/lib/utils';
 import { writeError } from './ui.js';
+import { buildDeviceReport } from './device-report.js';
 
 type Options = {
   ip: string;
@@ -16,6 +17,7 @@ type Options = {
   timeout: string;
   key: string;
   output?: string;
+  report?: string;
 };
 
 program
@@ -29,12 +31,16 @@ program
   )
   .option('-k, --key <shared-key>', 'Shared key for signing', 'meross')
   .option('-o, --output <file>', 'Write the capture to a file')
+  .option('--report <file>', 'Write a Markdown device report')
   .parse(process.argv);
 
 const options = program.opts<Options>();
 const ip = options.ip;
 const port = Number(options.port);
 const timeout = Number(options.timeout);
+const capturePath =
+  options.output ??
+  (options.report ? options.report.replace(/\.md$/i, '') + '.txt' : undefined);
 
 const message = new Message();
 message.header.method = Method.GET;
@@ -84,7 +90,7 @@ const finish = (error?: string) => {
     process.exitCode = 1;
   }
 
-  const report = [
+  const capture = [
     `--- REQUEST to ${ip}:${port} ---`,
     request,
     '',
@@ -95,11 +101,25 @@ const finish = (error?: string) => {
     response.toString('hex'),
   ].join('\n');
 
-  if (options.output) {
-    writeFileSync(options.output, report);
-    process.stdout.write(`Wrote ${options.output}\n`);
+  if (capturePath) {
+    writeFileSync(capturePath, capture);
+    process.stdout.write(`Wrote ${capturePath}\n`);
   } else {
-    process.stdout.write(`${report}\n`);
+    process.stdout.write(`${capture}\n`);
+  }
+
+  if (options.report) {
+    const markdown = buildDeviceReport({
+      rawCapture: capture,
+      response,
+      ip,
+      port,
+      cliVersion: pkg.version,
+      capturePath,
+      reportPath: options.report,
+    });
+    writeFileSync(options.report, markdown);
+    process.stdout.write(`Wrote ${options.report}\n`);
   }
 };
 

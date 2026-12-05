@@ -129,7 +129,7 @@ endpoint on port 80.
 2. Ask for `Appliance.System.All`:
 
    ```bash
-   node packages/cli/dist/meross.js diagnose -a 10.10.10.1 -o device-capture.txt
+   npx meross@latest diagnose -a 10.10.10.1 -o device-capture.txt
    ```
 
    A Meross-capable model returns `HTTP/1.1 200 OK` with a `GETACK`
@@ -137,7 +137,7 @@ endpoint on port 80.
 3. Query the abilities:
 
    ```bash
-   node packages/cli/dist/meross.js info -a 10.10.10.1 --with-ability
+   npx meross@latest info -a 10.10.10.1 --with-ability
    ```
 
    The CLI prints a plain-text table when stdout is not a TTY, so the
@@ -152,7 +152,7 @@ endpoint on port 80.
 Use the normal flow; there is no HomeKit-specific flag:
 
 ```bash
-node packages/cli/dist/meross.js setup -a 10.10.10.1 \
+npx meross@latest setup -a 10.10.10.1 \
   --wifi-ssid '<2.4GHz SSID>' --wifi-pass '<password>' \
   --wifi-encryption 7 --wifi-cipher 6 \
   --wifi-channel 1 --wifi-bssid 'aa:bb:cc:dd:ee:ff' \
@@ -214,44 +214,48 @@ If you have one of these devices, a test report (see below) is welcome.
 
 ## Verification procedure
 
-You need a device in setup (AP) mode, a 2.4 GHz Wi-Fi network, and a TLS
-MQTT broker on the same LAN as the device after pairing. A self-signed
-certificate is accepted by all four firmware versions in the table; some
-HomeKit firmware validates certificates strictly and may need a trusted
-CA.
+You need Node.js 20+, a device in setup (AP) mode, a 2.4 GHz Wi-Fi
+network, and a TLS MQTT broker on the same LAN as the device after
+pairing. No repository checkout is required; the commands below use
+`npx meross@latest`. A self-signed certificate is accepted by all four
+firmware versions in the table; some HomeKit firmware validates
+certificates strictly and may need a trusted CA.
 
-### 1. Build the project
+### 1. Check the CLI
+
+No checkout is required:
 
 ```bash
-git clone https://github.com/bytespider/Meross.git
-cd Meross
-npm install
-npm run build
-npm test
+npx meross@latest --version
 ```
+
+The commands below require a release that includes `diagnose` and
+`sign`.
 
 ### 2. Join the device's setup AP and inspect it
 
 Connect to the device's `Meross_*` AP, then:
 
 ```bash
-node packages/cli/dist/meross.js info -a 10.10.10.1 --with-ability --with-wifi
+npx meross@latest info -a 10.10.10.1 --with-ability --with-wifi
 ```
 
 The device row shows the model, hardware version, firmware version and
 chipset. `--with-wifi` lists nearby networks with the `encryption`,
-`cipher`, `channel` and BSSID values needed for the Wi-Fi `SET`. If the
-command is not running in a terminal, use `-q` and `LOG_LEVEL=debug` to
-capture the same information from the logs.
+`cipher`, `channel` and BSSID values needed for the Wi-Fi `SET`. The CLI
+prints plain text when stdout is not a TTY; add `-q` to suppress progress
+lines.
 
-### 3. Capture the raw HTTP response
+### 3. Capture the device and generate a report
 
 ```bash
-node packages/cli/dist/meross.js diagnose -a 10.10.10.1 -o device-capture.txt
+npx meross@latest diagnose -a 10.10.10.1 \
+  -o device-capture.txt --report device-report.md
 ```
 
-The file contains the escaped and hex response. Attach it to the report;
-redact the UUID/MAC if you prefer.
+`device-capture.txt` contains the escaped and hex HTTP exchange.
+`device-report.md` contains the parsed device details, the capture
+summary, the raw capture, and a ready-to-run `gh issue create` command.
 
 ### 4. Prepare a TLS MQTT broker
 
@@ -273,7 +277,7 @@ connect to. Do not expose this test broker to untrusted networks.
 ### 5. Pair the device
 
 ```bash
-node packages/cli/dist/meross.js setup -a 10.10.10.1 \
+npx meross@latest setup -a 10.10.10.1 \
   --wifi-ssid '<2.4GHz SSID>' --wifi-pass '<password>' \
   --wifi-encryption 7 --wifi-cipher 6 \
   --wifi-channel 1 --wifi-bssid 'aa:bb:cc:dd:ee:ff' \
@@ -295,7 +299,7 @@ and a subscription to `/appliance/<uuid>/subscribe`.
 Generate a signed request:
 
 ```bash
-node packages/cli/dist/meross.js sign --method GET \
+npx meross@latest sign --method GET \
   --namespace Appliance.System.All --from lab/response > request.json
 ```
 
@@ -314,15 +318,10 @@ topic carries unsolicited reports.
 
 ### 7. Report the result
 
-Open a **Device test report** issue with the template in
-`.github/ISSUE_TEMPLATE/device-test.md`. Include:
-
-- model, hardware version, firmware version and chipset;
-- Node and library versions/commit;
-- broker version and TLS setup;
-- the raw HTTP capture and command output;
-- which of the four stages passed, and the exact failure for any that
-  did not.
+Run the `gh issue create` command printed in `device-report.md` (the
+report includes the raw capture), or open the GitHub URL printed there
+and attach `device-report.md`. Describe what failed in the report's
+"What failed" section.
 
 Alternatively, open a pull request that adds a row to the table above.
 A maintainer will review the evidence and merge it. Mark an entry

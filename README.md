@@ -80,11 +80,16 @@ Options:
   -t, --timeout <ms>           Capture timeout in milliseconds (default: "10000")
   -k, --key <shared-key>       Shared key for signing (default: "meross")
   -o, --output <file>          Write the capture to a file
+  --report <file>              Write a Markdown device report
   -h, --help                   display help for command
 ```
 
 Captures the raw HTTP request and response from a device. Use it when a
 device returns a malformed response; attach the output to a device report.
+
+With `--report`, it also writes a Markdown report containing the parsed
+device details, the raw capture, and a ready-to-run `gh issue create`
+command.
 
 ### Sign
 
