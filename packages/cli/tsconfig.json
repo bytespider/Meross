@@ -9,5 +9,9 @@
     "esModuleInterop": true,
     "moduleResolution": "nodenext",
     "resolveJsonModule": true
-  }
+  },
+  "exclude": [
+    "**/*.test.ts",
+    "dist/**/*"
+  ]
 }

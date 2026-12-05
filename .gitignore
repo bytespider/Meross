@@ -4,3 +4,6 @@ dist/
 
 # Files
 *.log
+
+# Local device capture output
+device-capture*.txt

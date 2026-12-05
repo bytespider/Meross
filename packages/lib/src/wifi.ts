@@ -1,3 +1,4 @@
+import { Buffer } from 'node:buffer';
 import type { DeviceHardware } from './device.js';
 import Encryption from './encryption.js';
 import md5 from './utils/md5.js';
@@ -20,6 +21,40 @@ export enum WifiEncryption {
   WPA2PSK,
   WPA1WPA2,
   WPA1PSKWPA2PSK,
+}
+
+/**
+ * Decode an SSID returned by `Appliance.Config.WifiList`.
+ *
+ * Firmware is inconsistent: some devices return the SSID base64-encoded
+ * (e.g. MSH300 4.1.26) while others return the plain string (MSS310
+ * 2.1.16, MSS110 7.3.46, MSH300HK 5.5.29). Decode only when the value is
+ * canonical base64 that yields valid, printable UTF-8; otherwise return
+ * it unchanged.
+ */
+export function decodeSsid(ssid?: string): string {
+  if (!ssid) {
+    return '';
+  }
+
+  const isBase64 =
+    /^[A-Za-z0-9+/]+={0,2}$/.test(ssid) && ssid.length % 4 === 0;
+  if (!isBase64) {
+    return ssid;
+  }
+
+  const decoded = Buffer.from(ssid, 'base64');
+  const text = decoded.toString('utf-8');
+
+  if (
+    decoded.toString('base64') === ssid &&
+    Buffer.from(text, 'utf-8').equals(decoded) &&
+    !/[\x00-\x1f\x7f]/.test(text)
+  ) {
+    return text;
+  }
+
+  return ssid;
 }
 
 type EncryptPasswordOptions = {

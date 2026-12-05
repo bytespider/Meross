@@ -1,6 +1,6 @@
 # Meross CLI
 
-A command-line tool for configuring and managing Meross smart home devices.
+CLI for configuring Meross devices to use a local MQTT broker.
 
 ## Installation
 
@@ -8,133 +8,95 @@ A command-line tool for configuring and managing Meross smart home devices.
 npm install -g meross
 ```
 
-You can also run the commands without installing the package globally by using `npx`. For example:
+Or run it without installing:
 
 ```bash
-npx meross info -a 192.168.1.100
+npx meross --help
 ```
+
+See the [main README](https://github.com/bytespider/meross#readme) for the
+full option lists, pairing details and the local MQTT/TLS requirements.
 
 ## Commands
 
 ### Info
 
-Get information about compatible Meross smart devices.
+Inspect a device on its setup AP (`10.10.10.1`) or on the LAN:
 
 ```bash
-meross info [options]
+npx meross info -a 10.10.10.1 --with-ability --with-wifi
 ```
 
-Options:
-
-- `-a, --ip <ip>` - Send command to device with this IP address (default: 10.10.10.1)
-- `-u, --user <user-id>` - Integer ID used by devices connected to Meross Cloud (default: 0)
-- `-k, --key <shared-key>` - Shared key for generating signatures (default: meross)
-- `--private-key [private-key]` - Specify a private key for ECDH key exchange. If omitted, a new private key will be generated automatically. If this flag is not used, a pre-calculated private key will be applied by default.
-- `--with-wifi` - List WIFI Access Points near the device
-- `--with-ability` - List device ability list
-- `-q, --quiet` - Suppress standard output
-
-Example:
-
-```bash
-# Get basic information about a device
-meross info -a 192.168.1.100
-
-# Get device info and nearby WiFi networks
-meross info -a 192.168.1.100 --with-wifi
-```
+`--with-wifi` lists nearby networks with the `encryption`, `cipher`,
+`channel` and BSSID values needed by `setup`.
 
 ### Setup
 
-Setup and configure compatible Meross smart devices.
+Join the device to 2.4 GHz Wi-Fi and configure its TLS MQTT broker:
 
 ```bash
-meross setup [options]
+npx meross setup -a 10.10.10.1 \
+  --wifi-ssid '<2.4GHz SSID>' --wifi-pass '<password>' \
+  --wifi-encryption 7 --wifi-cipher 6 \
+  --wifi-channel 1 --wifi-bssid 'aa:bb:cc:dd:ee:ff' \
+  --mqtt mqtts://192.168.1.10:1883
 ```
 
-Options:
+The CLI handles ECDH and the `Wifi`/`WifiX` message variants
+automatically. The MQTT listener must use TLS; the device rejects a plain
+MQTT listener.
 
-- `-a, --ip <ip>` - Send command to device with this IP address (default: 10.10.10.1)
-- `--wifi-ssid <wifi-ssid>` - WIFI Access Point name
-- `--wifi-pass <wifi-pass>` - WIFI Access Point password
-- `--wifi-encryption <wifi-encryption>` - WIFI Access Point encryption
-- `--wifi-cipher <wifi-cipher>` - WIFI Access Point cipher
-- `--wifi-bssid <wifi-bssid>` - WIFI Access Point BSSID
-- `--wifi-channel <wifi-channel>` - WIFI Access Point 2.4GHz channel number [1-13]
-- `--mqtt <mqtt-server>` - MQTT server address (can be used multiple times). Supports protocols like `mqtt://` for non-secure connections and `mqtts://` for secure connections using TLS. Note that Meross MQTT requires the use of TLS.
-- `-u, --user <user-id>` - Integer ID for devices connected to Meross Cloud (default: 0)
-- `-k, --key <shared-key>` - Shared key for generating signatures (default: meross)
-- `--private-key [private-key]` - Specify a private key for ECDH key exchange. If omitted, a new private key will be generated automatically. If this flag is not used, a pre-calculated private key will be applied by default.
-- `-t, --set-time` - Configure device time with current host time and timezone
-- `-q, --quiet` - Suppress standard output
+### Diagnose
 
-Example:
+Capture the raw HTTP exchange and optionally write a submission-ready
+Markdown report:
 
 ```bash
-# Configure device WiFi settings
-meross setup -a 10.10.10.1 --wifi-ssid 'MyHomeNetwork' --wifi-pass 'MySecurePassword' --wifi-encryption 3 --wifi-cipher 1 --wifi-channel 6
-
-# Configure device MQTT and time settings
-meross setup -a 192.168.1.100 --mqtt 'mqtt://broker.example.com' -t
+npx meross diagnose -a 10.10.10.1 \
+  -o device-capture.txt --report device-report.md
 ```
 
-## Workflow Examples
+The report contains the parsed device details, capture summary, raw
+capture, and a ready-to-run `gh issue create` command.
 
-### Initial Device Setup
+### Sign
 
-Before starting, ensure the device is in pairing mode. To do this, press and hold the device's button for 5 seconds until the LED starts alternating between colors. This indicates the device is ready for setup.
-
-1. Connect to the device's AP mode:
+Generate a signed MQTT request for the round-trip verification:
 
 ```bash
-# Connect to the device's WiFi network (typically Meross_XXXXXX)
+npx meross sign --method GET --namespace Appliance.System.All \
+  --from lab/response > request.json
 ```
 
-2. Get device information:
+### Device reports
 
-```bash
-meross info -a 10.10.10.1 --with-wifi
-```
-
-3. Configure the device with your home WiFi:
-
-```bash
-meross setup -a 10.10.10.1 --wifi-ssid 'YourHomeWifi' --wifi-pass 'YourPassword' --mqtt 'mqtts://192.168.1.2'
-```
-
-### Managing Existing Devices
-
-1. Get device information:
-
-```bash
-meross info -a 192.168.1.100
-```
-
-2. Update MQTT server configuration:
-
-```bash
-meross setup -a 192.168.1.100 --mqtt 'mqtt://192.168.1.10' --mqtt 'mqtt://backup.example.com'
-```
+The [verification procedure](https://github.com/bytespider/meross/blob/main/TESTED_DEVICES.md)
+is npx-first and needs no repository checkout. Use `diagnose --report`
+to generate a report, then attach it to a Device test report issue or run
+the printed `gh issue create` command. `gh issue create` has no dry-run;
+review the report (or use `--web`) before submitting.
 
 ## Troubleshooting
 
-- If you're having trouble connecting to a device, make sure you're using the correct IP address
-- For WiFi configuration, use the `info` command with `--with-wifi` to get the correct encryption, cipher, and channel values if SSID and password alone are not working.
-- Set the `LOG_LEVEL` environment variable, in combination with `--quiet` for more detailed error messages
+- The CLI prints plain text when stdout is not a TTY; `-q` suppresses
+  progress lines.
+- Set `LOG_LEVEL=debug` for verbose library logs.
+- If the device was first configured with v1.x, its shared key is empty
+  while the 2.x CLI defaults to `meross`; pass `-k ''` to `info`, `setup`
+  and `sign`. Use the documented `--mqtt` option and a `mqtts://` TLS URL.
+  See the [main README troubleshooting section](https://github.com/bytespider/meross#troubleshooting).
+- Some HomeKit devices hide their setup AP; join it by name if it does
+  not appear in the Wi-Fi menu.
 
-## Reporting Issues
+## Reporting issues
 
-If you encounter any issues or have feature requests, please report them on the [GitHub Issues page](https://github.com/bytespider/meross/issues). When submitting an issue, include the following details to help us resolve it faster:
+Report device results and bugs on the
+[GitHub Issues page](https://github.com/bytespider/meross/issues). Attach
+`device-report.md` from `diagnose --report`; it includes the device and
+capture details.
 
-- A clear description of the problem or feature request
-- Steps to reproduce the issue (if applicable)
-- The version of the CLI you are using
-- Any relevant logs or error messages (use the `LOG_LEVEL` environment variable for detailed logs).
-
-We appreciate your feedback and contributions!
-
-> **Note**: When reporting issues or sharing examples, ensure that you obfuscate sensitive information such as private keys, passwords, or any other confidential data to protect your privacy and security.
-> We appreciate your feedback and contributions!
+Redact UUIDs, MAC addresses, SSIDs and passwords if you do not want them
+public.
 
 ## License
 

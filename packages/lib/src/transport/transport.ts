@@ -8,7 +8,7 @@ const transportLogger = logger.child({
   name: 'transport',
 });
 
-export const DEFAULT_TIMEOUT = 10_000;
+export const DEFAULT_TIMEOUT = 30_000;
 
 export type TransportOptions = {
   timeout?: number;

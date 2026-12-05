@@ -2,6 +2,9 @@
 
 A TypeScript/JavaScript library for interacting with Meross smart home devices.
 
+Tested models/firmware and the procedure for contributing a device report
+are listed in [TESTED_DEVICES.md](../../TESTED_DEVICES.md).
+
 ## Installation
 
 ```bash
@@ -103,7 +106,42 @@ const credentials = new CloudCredentials(0, 'meross');
 const transport = new HTTPTransport({
   url: 'http://192.168.1.100/config',
   credentials,
-  timeout: 15000, // Optional custom timeout (default: 10000ms)
+  timeout: 15000, // Optional custom timeout (default: 30000ms)
+});
+```
+
+#### Non-conformant device firmware
+
+Some Meross firmware does not speak conformant HTTP/1.1. For example, an
+MSS310 running firmware 2.1.16 responds to `POST /config` with:
+
+```
+HTTP/1.1 200 OK\n
+Content-Type: application/json\r\n
+\r\n
+{"header": ...}\n
+```
+
+That is: the status line and body end with a bare LF instead of CRLF, the
+header/body separator is CRLF, and there is no `Content-Length` — the body
+is delimited by the device closing the connection.
+
+Node's HTTP parser (llhttp) rejects that in strict mode with
+`Parse Error: Missing expected CR after response line`, which is why
+`fetch()` (undici), `node-fetch`, and `axios` all fail against these
+devices. `HTTPTransport` therefore uses `node:http`/`node:https` directly
+with `insecureHTTPParser: true`, Node's per-request escape hatch for
+non-conformant servers. The `--insecure-http-parser` CLI flag does not
+affect `fetch()` and is not used.
+
+If you use `https:` URLs with self-signed certificates, pass
+`rejectUnauthorized: false`:
+
+```typescript
+const transport = new HTTPTransport({
+  url: 'https://192.168.1.100/config',
+  credentials,
+  rejectUnauthorized: false, // default: true
 });
 ```
 
@@ -208,6 +246,30 @@ const mqttServers = [
 
 await device.configureMQTTBrokersAndCredentials(mqttServers, credentials);
 ```
+
+### TLS is required for local MQTT
+
+Meross devices connect to the configured MQTT broker over **TLS**. This is
+a property of the device firmware, not of the URL scheme:
+`configureMQTTBrokersAndCredentials` sends only the broker host and port,
+and the device always initiates a TLS connection to that port. A plain
+MQTT listener is rejected with an error such as:
+
+```
+Client ... appears to be using TLS to connect to a non-TLS listener.
+```
+
+The broker must therefore expose a TLS listener on the configured port.
+A self-signed certificate is accepted by the firmware tested here
+(MSH300 4.1.26, MSH300HK 5.5.29, MSS110 7.3.46, MSS310 2.1.16); some
+HomeKit firmware validates certificates strictly and may require a
+trusted CA.
+
+The device authenticates with its MAC address as the MQTT username; the
+password is derived from the shared key (see `computeDevicePassword`).
+Commands are published to `/appliance/<uuid>/subscribe`. Responses are
+published to the topic named in the request's `from` header, not to
+`/appliance/<uuid>/publish` — the latter carries unsolicited reports.
 
 ## Error Handling
 

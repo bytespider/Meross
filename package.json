@@ -1,6 +1,6 @@
 {
   "name": "meross",
-  "version": "2.0.2",
+  "version": "2.1.0",
   "description": "Utility to configure Meross devices for local MQTT",
   "keywords": [
     "smarthome",
@@ -29,5 +29,7 @@
     "packages/cli",
     "packages/*"
   ],
-  "bin": "packages/cli/bin/meross.js"
+  "bin": {
+    "meross": "packages/cli/dist/meross.js"
+  }
 }

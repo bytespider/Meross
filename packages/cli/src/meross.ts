@@ -9,4 +9,6 @@ program
   .version(pkg.version)
   .command('info [options]', 'get information about compatable Meross smart device')
   .command('setup [options]', 'setup compatable Meross smart device')
+  .command('diagnose [options]', 'capture the raw HTTP response from a device')
+  .command('sign [options]', 'print a signed MQTT request as JSON')
   .parse(process.argv);

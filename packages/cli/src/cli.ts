@@ -1,5 +1,6 @@
 import TerminalKit from 'terminal-kit';
-import { WifiAccessPoint } from '@meross/lib';
+import { WifiAccessPoint, decodeSsid } from '@meross/lib';
+import { isTTY } from './ui.js';
 import { TextTableOptions } from 'terminal-kit/Terminal.js';
 
 const { terminal } = TerminalKit;
@@ -45,6 +46,11 @@ export async function progressFunctionWithMessage<T>(
   callback: () => Promise<T>,
   message: string
 ): Promise<T> {
+  if (!isTTY) {
+    process.stderr.write(`${message}…\n`);
+    return callback();
+  }
+
   let spinner = await terminal.spinner({
     animation: 'dotSpinner',
     attr: { color: 'cyan' },
@@ -74,6 +80,29 @@ export async function printDeviceTable(
   const {
     system: { hardware: hw, firmware: fw },
   } = deviceInformation;
+
+  if (!isTTY) {
+    console.log(
+      `Device: ${hw.type} ${hw.subType} ${hw.chipType} (hardware:${hw.version} firmware:${fw.version})`
+    );
+    console.log(`UUID: ${hw.uuid}`);
+    console.log(`Mac address: ${hw.macAddress}`);
+    console.log(`IP address: ${fw.innerIp}`);
+    if (fw.server) {
+      console.log(`Current MQTT broker: ${fw.server}:${fw.port}`);
+    }
+    console.log(`Credentials: User: ${hw.macAddress} Password: ${devicePassword}`);
+    console.log(
+      `MQTT topics: Publishes to: /appliance/${hw.uuid}/publish; Subscribes to: /appliance/${hw.uuid}/subscribe`
+    );
+    if (deviceAbility) {
+      console.log('Ability:');
+      for (const [ability, params] of Object.entries(deviceAbility)) {
+        console.log(`  ${ability}\t${JSON.stringify(params)}`);
+      }
+    }
+    return;
+  }
 
   const rows = [
     [
@@ -116,12 +145,22 @@ export async function printDeviceTable(
 export async function printWifiListTable(
   wifiList: WifiAccessPoint[]
 ): Promise<void> {
+  if (!isTTY) {
+    for (const { ssid, bssid, channel, encryption, cipher, signal } of wifiList) {
+      console.log(
+        `${decodeSsid(ssid) || '<hidden>'}\t${bssid}\tchannel=${channel}\tencryption=${encryption}\tcipher=${cipher}\tsignal=${signal}`
+      );
+    }
+    return;
+  }
+
   const rows = [['WIFI', 'Signal strength']];
 
   for (const { ssid, bssid, channel, encryption, cipher, signal } of wifiList) {
+    const name = decodeSsid(ssid);
     rows.push([
       `${
-        ssid ? ssid : '<hidden>'
+        name ? name : '<hidden>'
       }\n^B${bssid}^ ^+^YCh:^ ${channel} ^+^YEncryption:^ ${encryption} ^+^YCipher:^ ${cipher}`,
       bar(signal / 100, 20),
     ]);
