@@ -28,8 +28,8 @@ The stages are:
 
 The results below were collected with:
 
-- Library/CLI: `@meross/lib` 2.0.2 plus the transport fixes on branch
-  `node-http-transport` (commits `c694037`, `354e49b`, `ad3013b`).
+- Library/CLI: `@meross/lib` 2.0.2 with the HTTP transport fixes in this
+  repository (see the library README for the transport and TLS notes).
 - Node.js: v26.9.0, macOS 26.7.1 (arm64).
 - Broker: Eclipse Mosquitto 2.1.4 with a TLS listener and a self-signed
   lab CA.
@@ -214,7 +214,7 @@ certificate is accepted by all four firmware versions in the table; some
 HomeKit firmware validates certificates strictly and may need a trusted
 CA.
 
-### 1. Build the branch under test
+### 1. Build the project
 
 ```bash
 git clone https://github.com/bytespider/Meross.git
