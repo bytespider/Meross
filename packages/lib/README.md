@@ -260,9 +260,10 @@ Client ... appears to be using TLS to connect to a non-TLS listener.
 ```
 
 The broker must therefore expose a TLS listener on the configured port.
-A self-signed certificate is accepted by the MSH300 firmware tested
-here; some HomeKit firmware validates certificates strictly and may
-require a trusted CA.
+A self-signed certificate is accepted by the firmware tested here
+(MSH300 4.1.26, MSH300HK 5.5.29, MSS110 7.3.46, MSS310 2.1.16); some
+HomeKit firmware validates certificates strictly and may require a
+trusted CA.
 
 The device authenticates with its MAC address as the MQTT username; the
 password is derived from the shared key (see `computeDevicePassword`).

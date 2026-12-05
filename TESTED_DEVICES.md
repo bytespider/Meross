@@ -44,8 +44,8 @@ those in the report.
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | MSH300 | 4.0.0 | 4.1.26 | mt7686 | Yes | n/a | Yes | Yes | Yes | **Verified** |
 | MSH300HK | 4.0.0 | 5.5.29 | MT7686 | Yes | n/a | Yes | Yes | Yes | **Verified** |
-| MSS110 | 7.0.0 | 7.3.46 | rtl8710cm | Yes | Yes | Not run | Not run | Not run | **Partial** |
-| MSS310 | 2.0.0 | 2.1.16 | mt7682 | Yes | n/a | Not run | Not reached | Not reached | **Partial** |
+| MSS110 | 7.0.0 | 7.3.46 | rtl8710cm | Yes | Yes | Yes | Yes | Yes | **Verified** |
+| MSS310 | 2.0.0 | 2.1.16 | mt7682 | Yes | n/a | Yes | Yes | Yes | **Verified** |
 
 ### MSH300 (4.0.0 / 4.1.26)
 
@@ -90,8 +90,11 @@ those in the report.
   `Appliance.System.Time` (`SET`) verified.
 - Device advertises `Appliance.Encrypt.ECDHE`; the ECDH exchange
   (`step 1`/`step 2`) and an encrypted `SET` were verified.
-- Wi-Fi pairing and MQTT were not completed in this environment; the
-  encrypted HTTP path is the part that has been exercised so far.
+- Wi-Fi pairing verified through the `WifiX` encrypted-password path;
+  the plug joined the 2.4 GHz network at `192.168.1.198`.
+- MQTT: TLS 1.2, subscribed to `/appliance/<uuid>/subscribe`, and
+  answered a signed `Appliance.System.All` GET with a GETACK on the
+  `from` topic.
 
 ### MSS310 (2.0.0 / 2.1.16)
 
@@ -102,14 +105,14 @@ those in the report.
 - `Appliance.System.All`, `Appliance.System.Ability`,
   `Appliance.Config.WifiList` and `Appliance.System.Time` (`SET`)
   verified. `Appliance.Config.Key` returned `SETACK`.
-- Wi-Fi pairing and MQTT were not exercised: the lab could not retrieve
-  the Wi-Fi credential from the macOS keychain on repeat attempts (the
-  first lookup succeeded; later ones blocked on a permission prompt).
-  This is an environment limitation, not a device failure.
+- Wi-Fi pairing verified through the `Appliance.Config.Wifi` base64
+  password path; the plug joined the 2.4 GHz network at
+  `192.168.1.201`. This resolves the setup failure from issue #119.
+- MQTT: TLS 1.2, subscribed to `/appliance/<uuid>/subscribe`, and
+  answered a signed `Appliance.System.All` GET with a GETACK on the
+  `from` topic.
 - The device answered repeated HTTP requests; the "one response per
-  pairing session" behaviour reported in issue #119 was not observed
-  here.
-- MQTT was not reached because the device was never paired.
+  pairing session" behaviour reported in issue #119 was not observed.
 
 ## Matter devices
 
@@ -142,8 +145,9 @@ If you have one of these devices, a test report (see below) is welcome.
 
 You need a device in setup (AP) mode, a 2.4 GHz Wi-Fi network, and a TLS
 MQTT broker on the same LAN as the device after pairing. A self-signed
-certificate is accepted by the MSH300 firmware tested here; some HomeKit
-firmware validates certificates strictly and may need a trusted CA.
+certificate is accepted by all four firmware versions in the table; some
+HomeKit firmware validates certificates strictly and may need a trusted
+CA.
 
 ### 1. Build the branch under test
 

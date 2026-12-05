@@ -72,7 +72,8 @@ TLS for the connection, regardless of the URL scheme. The broker must
 expose a TLS listener on that port — a plain MQTT listener is rejected by
 the device.
 
-A self-signed certificate is accepted by the MSH300 firmware tested
-here; some HomeKit firmware validates certificates strictly and may
-require a trusted CA. See the library README for the MQTT topic layout
+A self-signed certificate is accepted by the firmware tested here
+(MSH300 4.1.26, MSH300HK 5.5.29, MSS110 7.3.46, MSS310 2.1.16); some
+HomeKit firmware validates certificates strictly and may require a
+trusted CA. See the library README for the MQTT topic layout
 and device credentials.
