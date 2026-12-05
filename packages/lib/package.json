@@ -44,7 +44,7 @@
     "test": "tsx --test",
     "compile": "tsc",
     "build": "npm run build:clean && npm run compile",
-    "build:clean": "rm -rf ./dist",
+    "build:clean": "rimraf ./dist",
     "prepublishOnly": "npm run build"
   },
   "keywords": [
@@ -65,7 +65,8 @@
   "devDependencies": {
     "@types/node": "^22.13.16",
     "tsx": "^4.19.3",
-    "typescript": "^5.8.2"
+    "typescript": "^5.8.2",
+    "rimraf": "^5.0.10"
   },
   "engines": {
     "node": "^18.20.0 || >=20.10.0"
