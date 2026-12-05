@@ -5,6 +5,7 @@ import {
   WifiCipher,
   WifiEncryption,
   encryptPassword,
+  decodeSsid,
 } from './wifi.js';
 import { MacAddress, UUID } from './device.js';
 
@@ -96,4 +97,29 @@ test('encryptPassword should return encrypted data', async () => {
 
   assert.ok(encryptedData instanceof Buffer);
   assert.notStrictEqual(encryptedData.toString('utf-8'), 'password123');
+});
+
+test('decodeSsid should decode base64-encoded SSIDs', () => {
+  assert.strictEqual(decodeSsid('TWVyb3NzX1NXX0M2NDM='), 'Meross_SW_C643');
+});
+
+test('decodeSsid should leave plain SSIDs unchanged', () => {
+  assert.strictEqual(decodeSsid('Humpty Dumpty'), 'Humpty Dumpty');
+  assert.strictEqual(decodeSsid('VM0551757_2.4'), 'VM0551757_2.4');
+  assert.strictEqual(decodeSsid('Meross_SW_4035'), 'Meross_SW_4035');
+});
+
+test('decodeSsid should handle empty and hidden SSIDs', () => {
+  assert.strictEqual(decodeSsid(''), '');
+  assert.strictEqual(decodeSsid(undefined), '');
+});
+
+test('decodeSsid should not decode base64-looking text that is not printable', () => {
+  assert.strictEqual(decodeSsid('Home'), 'Home');
+});
+
+test('decodeSsid should decode base64-encoded non-ASCII SSIDs', () => {
+  const ssid = 'Café ☕';
+  const encoded = Buffer.from(ssid, 'utf-8').toString('base64');
+  assert.strictEqual(decodeSsid(encoded), ssid);
 });

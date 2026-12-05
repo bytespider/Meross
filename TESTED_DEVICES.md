@@ -72,10 +72,9 @@ those in the report.
   abilities, including `Appliance.Config.Key`,
   `Appliance.Config.Wifi`, `Appliance.Config.WifiX` and
   `Appliance.Config.WifiList`; no `Appliance.Encrypt.ECDHE`.
-- `Appliance.Config.WifiList` verified. This firmware returns raw SSIDs
-  (the MSH300 returns base64), so `meross info --with-wifi` may show the
-  SSID column incorrectly; the channel/encryption/cipher/BSSID values are
-  still usable.
+- `Appliance.Config.WifiList` verified. This firmware returns plain
+  SSIDs (the MSH300 returns base64); `meross info --with-wifi` decodes
+  both encodings.
 - Wi-Fi pairing verified through the `WifiX` encrypted-password path;
   the hub left its setup AP and joined the 2.4 GHz network at
   `192.168.1.112`.
@@ -176,9 +175,9 @@ configured by this tool. Pair it with a HomeKit controller instead
 - `homekitVersion` is 4.1, firmware 5.5.29. `encrypt: 1` in the firmware
   block does **not** mean `Appliance.Encrypt.ECDHE` is enabled — check
   the ability list.
-- `Appliance.Config.WifiList` returns raw SSIDs on this firmware (the
-  MSH300 returns base64), so the `--with-wifi` SSID column may be
-  garbled; use the channel/encryption/cipher/BSSID values.
+- `Appliance.Config.WifiList` returns plain SSIDs on this firmware (the
+  MSH300 returns base64); `meross info --with-wifi` decodes both
+  encodings.
 
 ## Matter devices
 

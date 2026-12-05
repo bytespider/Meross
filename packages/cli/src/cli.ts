@@ -1,5 +1,5 @@
 import TerminalKit from 'terminal-kit';
-import { WifiAccessPoint } from '@meross/lib';
+import { WifiAccessPoint, decodeSsid } from '@meross/lib';
 import { TextTableOptions } from 'terminal-kit/Terminal.js';
 
 const { terminal } = TerminalKit;
@@ -119,9 +119,10 @@ export async function printWifiListTable(
   const rows = [['WIFI', 'Signal strength']];
 
   for (const { ssid, bssid, channel, encryption, cipher, signal } of wifiList) {
+    const name = decodeSsid(ssid);
     rows.push([
       `${
-        ssid ? ssid : '<hidden>'
+        name ? name : '<hidden>'
       }\n^B${bssid}^ ^+^YCh:^ ${channel} ^+^YEncryption:^ ${encryption} ^+^YCipher:^ ${cipher}`,
       bar(signal / 100, 20),
     ]);
