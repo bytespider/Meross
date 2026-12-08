@@ -3,7 +3,8 @@
 A TypeScript/JavaScript library for interacting with Meross smart home devices.
 
 Tested models/firmware and the procedure for contributing a device report
-are listed in [TESTED_DEVICES.md](../../TESTED_DEVICES.md).
+are listed in
+[TESTED_DEVICES.md](https://github.com/bytespider/meross/blob/main/TESTED_DEVICES.md).
 
 ## Installation
 
@@ -70,15 +71,15 @@ const hasEncryption = device.hasAbility(Namespace.ENCRYPT_ECDHE);
 const wifiAP = new WifiAccessPoint({
   ssid: 'MyNetwork',
   password: 'MyPassword',
-  encryption: 3,
-  cipher: 1,
+  encryption: 6, // from `meross info --with-wifi`
+  cipher: 3, // from `meross info --with-wifi`
 });
 await device.configureWifi(wifiAP);
 
 // Configure MQTT brokers
 const credentials = new CloudCredentials(123, 'sharedKey');
 await device.configureMQTTBrokersAndCredentials(
-  ['mqtt://broker.example.com'],
+  ['mqtts://broker.example.com:1883'],
   credentials
 );
 
@@ -218,8 +219,8 @@ import { WifiAccessPoint } from '@meross/lib';
 const wifiConfig = new WifiAccessPoint({
   ssid: 'MyNetworkName',
   password: 'MySecurePassword',
-  encryption: 3, // WPA2 PSK
-  cipher: 1, // CCMP (AES)
+  encryption: 6, // from `meross info --with-wifi`
+  cipher: 3, // from `meross info --with-wifi`
   channel: 6, // 2.4GHz channel
   bssid: '00:11:22:33:44:55', // Optional
 });
@@ -240,7 +241,7 @@ const credentials = new CloudCredentials(userId, sharedKey);
 
 // Configure MQTT brokers (supports up to 2 brokers)
 const mqttServers = [
-  'mqtt://primary-broker.example.com:1883',
+  'mqtts://primary-broker.example.com:1883',
   'mqtts://backup-broker.example.com:8883',
 ];
 
@@ -249,21 +250,12 @@ await device.configureMQTTBrokersAndCredentials(mqttServers, credentials);
 
 ### TLS is required for local MQTT
 
-Meross devices connect to the configured MQTT broker over **TLS**. This is
-a property of the device firmware, not of the URL scheme:
 `configureMQTTBrokersAndCredentials` sends only the broker host and port,
-and the device always initiates a TLS connection to that port. A plain
-MQTT listener is rejected with an error such as:
-
-```
-Client ... appears to be using TLS to connect to a non-TLS listener.
-```
-
-The broker must therefore expose a TLS listener on the configured port.
-A self-signed certificate is accepted by the firmware tested here
-(MSH300 4.1.26, MSH300HK 5.5.29, MSS110 7.3.46, MSS310 2.1.16); some
-HomeKit firmware validates certificates strictly and may require a
-trusted CA.
+so the device always initiates a TLS connection to that port; the URL
+scheme is not sent. The broker must expose a TLS listener on the
+configured port, and a plain MQTT listener is rejected. See
+[Local MQTT](https://github.com/bytespider/meross/blob/main/README.md#local-mqtt)
+for certificate and firmware notes.
 
 The device authenticates with its MAC address as the MQTT username; the
 password is derived from the shared key (see `computeDevicePassword`).
@@ -363,8 +355,8 @@ setupDevice(
   {
     ssid: 'HomeNetwork',
     password: 'SecurePassword',
-    encryption: 3,
-    cipher: 1,
+    encryption: 6, // from `meross info --with-wifi`
+    cipher: 3, // from `meross info --with-wifi`
     channel: 6,
   },
   ['mqtts://broker.example.com:8883']
@@ -373,7 +365,7 @@ setupDevice(
 
 ## API Reference
 
-See the TypeScript definitions for complete API details.
+See the [API reference](#api-reference) for complete API details.
 
 ### Main Classes
 

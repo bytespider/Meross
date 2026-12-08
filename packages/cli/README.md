@@ -15,7 +15,11 @@ npx meross --help
 ```
 
 See the [main README](https://github.com/bytespider/meross#readme) for the
-full option lists, pairing details and the local MQTT/TLS requirements.
+full option lists,
+[PAIRING.md](https://github.com/bytespider/meross/blob/main/PAIRING.md)
+for the pairing procedure, and
+[Local MQTT](https://github.com/bytespider/meross#local-mqtt) for the TLS
+requirement.
 
 ## Commands
 
@@ -32,19 +36,19 @@ npx meross info -a 10.10.10.1 --with-ability --with-wifi
 
 ### Setup
 
-Join the device to 2.4 GHz Wi-Fi and configure its TLS MQTT broker:
+Pairing is covered step by step in
+[PAIRING.md](https://github.com/bytespider/meross/blob/main/PAIRING.md),
+including the Wi-Fi scan values and the TLS broker requirement. The
+command is:
 
 ```bash
 npx meross setup -a 10.10.10.1 \
   --wifi-ssid '<2.4GHz SSID>' --wifi-pass '<password>' \
-  --wifi-encryption 7 --wifi-cipher 6 \
-  --wifi-channel 1 --wifi-bssid 'aa:bb:cc:dd:ee:ff' \
   --mqtt mqtts://192.168.1.10:1883
 ```
 
 The CLI handles ECDH and the `Wifi`/`WifiX` message variants
-automatically. The MQTT listener must use TLS; the device rejects a plain
-MQTT listener.
+automatically.
 
 ### Key
 
@@ -74,7 +78,8 @@ capture, and a ready-to-run `gh issue create` command.
 
 ### Sign
 
-Generate a signed MQTT request for the round-trip verification:
+Generate a signed MQTT request for the
+[round-trip verification](https://github.com/bytespider/meross/blob/main/TESTED_DEVICES.md#4-verify-mqtt):
 
 ```bash
 npx meross sign --method GET --namespace Appliance.System.All \
@@ -83,7 +88,8 @@ npx meross sign --method GET --namespace Appliance.System.All \
 
 ### Device reports
 
-The [verification procedure](https://github.com/bytespider/meross/blob/main/TESTED_DEVICES.md)
+The
+[verification procedure](https://github.com/bytespider/meross/blob/main/TESTED_DEVICES.md#verification-procedure)
 is npx-first and needs no repository checkout. Use `diagnose --report`
 to generate a report, then attach it to a Device test report issue or run
 the printed `gh issue create` command. `gh issue create` has no dry-run;

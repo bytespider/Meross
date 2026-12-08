@@ -9,53 +9,25 @@ Tools to help configure the Meross devices to use private MQTT servers.
 Node.js 20.10 or newer (18.20 is also supported)
 npm 10 or newer (`npx` is included)
 
+## Getting started
+
+Follow the [pairing guide](PAIRING.md) to pair a device. It covers
+checking whether the device supports the Meross setup API, joining its
+access point, reading the Wi-Fi scan, configuring Wi-Fi and the broker,
+verifying the connection, and reconfiguring a device that is already on
+your network. It also covers devices that must be paired with another
+platform first, such as Bluetooth, Thread and Matter-only models.
+
+Pairing needs no checkout or install: run the CLI with `npx` on Node.js
+20.10 or newer. See [Requirements](#requirements).
+
 ## Tested devices
 
-See [TESTED_DEVICES.md](TESTED_DEVICES.md) for the models/firmware that
-have been verified, the test matrix, and the npx-based verification
-procedure. `diagnose --report` generates a submission-ready device
-report. HomeKit models may still expose the Meross setup API; the page
-has a dedicated HomeKit check-and-pair procedure.
-
-## Pairing a device
-
-### Devices with Wi-Fi pairing
-
-1. Put the device into setup mode so it advertises a `Meross_*` access
-   point. Some HomeKit devices hide this AP; join it by name if it does
-   not appear in the Wi-Fi menu.
-2. Join the AP and inspect the device:
-
-   ```bash
-   npx meross info -a 10.10.10.1 --with-ability --with-wifi
-   ```
-
-3. Pair it with your 2.4 GHz Wi-Fi and TLS MQTT broker:
-
-   ```bash
-   npx meross setup -a 10.10.10.1 \
-     --wifi-ssid '<2.4GHz SSID>' --wifi-pass '<password>' \
-     --wifi-encryption 7 --wifi-cipher 6 \
-     --wifi-channel 1 --wifi-bssid 'aa:bb:cc:dd:ee:ff' \
-     --mqtt mqtts://192.168.1.10:1883
-   ```
-
-   The `encryption`, `cipher`, `channel` and `bssid` values come from
-   `info --with-wifi`. The CLI handles ECDH and the `Wifi`/`WifiX`
-   message variants automatically. The MQTT broker must offer TLS; see
-   [Local MQTT](#local-mqtt).
-
-4. Verify with `npx meross info -a <device-ip>` and the MQTT round-trip
-   (using `npx meross sign`) in
-   [TESTED_DEVICES.md](TESTED_DEVICES.md).
-
-### Devices with Bluetooth pairing
-
-This tool configures the Meross HTTP/MQTT API. Devices that only offer
-Bluetooth or Thread commissioning (some HomeKit/Matter models) do not
-expose that API; configure them with the vendor app or a HomeKit/Matter
-controller. See [TESTED_DEVICES.md](TESTED_DEVICES.md) for the HomeKit
-and Matter checks.
+See [TESTED_DEVICES.md](TESTED_DEVICES.md) for the verified
+models/firmware, the
+[HomeKit](TESTED_DEVICES.md#homekit-devices) and
+[Matter](TESTED_DEVICES.md#matter-devices) checks, and the
+[device report procedure](TESTED_DEVICES.md#verification-procedure).
 
 ## Tools
 
@@ -102,6 +74,8 @@ Options:
   -h, --help                           display help for command
 ```
 
+The `--mqtt` listener must use TLS; see [Local MQTT](#local-mqtt).
+
 ### Key
 
 Change a device's signing key after pairing. The command signs with
@@ -144,7 +118,8 @@ Options:
 ```
 
 Captures the raw HTTP request and response from a device. Use it when a
-device returns a malformed response; attach the output to a device report.
+device returns a malformed response; attach the output to a
+[device report](TESTED_DEVICES.md#verification-procedure).
 
 With `--report`, it also writes a Markdown report containing the parsed
 device details, the raw capture, and a ready-to-run `gh issue create`
@@ -167,27 +142,14 @@ Options:
   -h, --help                   display help for command
 ```
 
-Prints a signed request for the MQTT round-trip verification described in
-[TESTED_DEVICES.md](TESTED_DEVICES.md).
+Prints a signed request for the
+[MQTT round-trip verification](TESTED_DEVICES.md#4-verify-mqtt).
 
 ### Device reports
 
-The verification procedure in [TESTED_DEVICES.md](TESTED_DEVICES.md) is
-npx-first and does not require a repository checkout:
-
-```bash
-npx meross@latest diagnose -a 10.10.10.1 \
-  -o device-capture.txt --report device-report.md
-```
-
-`device-report.md` contains the parsed device details, the capture
-summary, the raw HTTP exchange, and a ready-to-run `gh issue create`
-command. Attach it to a Device test report issue, or paste it into one.
-`gh issue create` has no dry-run; review the report (or use `--web`)
-before submitting.
-
-`--report` requires a released version that contains the option;
-`npx meross@latest` selects the newest published version.
+The [verification procedure](TESTED_DEVICES.md#verification-procedure)
+covers `diagnose --report`, the contents of `device-report.md`, and how
+to submit the result without a repository checkout.
 
 ## Local MQTT
 
@@ -200,8 +162,10 @@ the device.
 A self-signed certificate is accepted by the firmware tested here
 (MSH300 4.1.26, MSH300HK 5.5.29, MSS110 7.3.46, MSS310 2.1.16); some
 HomeKit firmware validates certificates strictly and may require a
-trusted CA. See the [library README](packages/lib/README.md) for the
-MQTT topic layout and device credentials.
+trusted CA. See [MQTT credentials](PAIRING.md#mqtt-credentials) for the
+username and password the device sends, and the
+[library README](packages/lib/README.md#mqtt-configuration) for the MQTT
+topic layout and password derivation.
 
 ## Troubleshooting
 
@@ -215,7 +179,7 @@ devices:
 ```bash
 npx meross@latest info -a 10.10.10.1 -k ''
 npx meross@latest setup -a 10.10.10.1 \
-  --mqtt 'mqtts://192.168.1.11:8883' -k ''
+  --mqtt 'mqtts://192.168.1.11:1883' -k ''
 npx meross@latest sign --method GET --namespace Appliance.System.All \
   --from lab/response -k '' > request.json
 ```
@@ -225,7 +189,7 @@ The credentials printed by `info -k ''` are the ones the device uses for
 MQTT; configure the broker with those.
 
 Use the current option spelling `--mqtt` (two dashes). The MQTT URL must
-point at a TLS listener, for example `mqtts://192.168.1.11:8883`.
+point at a TLS listener, for example `mqtts://192.168.1.11:1883`.
 
 ## Development
 
